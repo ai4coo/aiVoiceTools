@@ -1,25 +1,32 @@
 # aiVoiceTools
 
-Turns text into natural speech on your Mac with the Breeze-TTS-2 voice model. Everything runs on
-this computer: no account, no upload. Type or paste text, open a subtitle file, or let another app
-ask for speech, then play it at once, save it as a WAV file, or both.
+Turns text into natural speech on your computer with the Breeze-TTS-2 and MOSS-TTS-Local voice
+models, writes speech down as text, and hosts or joins voice calls. Everything runs on this
+computer: no account, no upload. Type or paste text, open a subtitle file, or let another app ask
+for speech, then play it at once, save it as a WAV file (and an MP3 with **MP3 Also**), or both.
 
-Requires a Mac with Apple Silicon (M1 or later) and macOS 14 or later.
+Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit Windows, and on
+64-bit Linux (a .deb package for Debian and Ubuntu).
 
 <!-- toc -->
 **Contents**
 
+- [What's new in 0.5](#whats-new-in-05)
 - [Install](#install)
 - [First run: the voice model](#first-run-the-voice-model)
+- [The window](#the-window)
 - [Speaking text](#speaking-text)
   - [Fixed length (MOSS-TTS)](#fixed-length-moss-tts)
 - [Voices](#voices)
   - [Exporting and importing voices](#exporting-and-importing-voices)
   - [Asking for a pace in the description](#asking-for-a-pace-in-the-description)
 - [Several voices in one text](#several-voices-in-one-text)
+- [Pace and pauses](#pace-and-pauses)
 - [Speaking subtitles](#speaking-subtitles)
 - [Transcribing speech](#transcribing-speech)
-  - [LiveChat: the microphone, live](#livechat-the-microphone-live)
+  - [Record: the microphone, live](#record-the-microphone-live)
+  - [Record: saving and speaking](#record-saving-and-speaking)
+- [Calls](#calls)
 - [Settings](#settings)
 - [Speaking a text file](#speaking-a-text-file)
 - [Saved files](#saved-files)
@@ -29,35 +36,96 @@ Requires a Mac with Apple Silicon (M1 or later) and macOS 14 or later.
   - [Voice file formats](#voice-file-formats)
   - [Text restrictions](#text-restrictions)
   - [Local API for other apps](#local-api-for-other-apps)
+  - [MCP server and ElevenLabs-compatible API](#mcp-server-and-elevenlabs-compatible-api)
+  - [Keys for the local API](#keys-for-the-local-api)
+  - [MOSS-TTS-Local 1.5 and the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15)
+  - [Model speed on a Mac](#model-speed-on-a-mac)
   - [GPU details and the log](#gpu-details-and-the-log)
   - [Running a second copy](#running-a-second-copy)
 - [License](#license)
 - [Credits](#credits)
 <!-- /toc -->
 
+## What's new in 0.5
+
+The big changes since 0.3.0:
+
+- **Normalize speech for the local API (0.5).** With Normalize speech on, the API's WAV answers
+  land at -16 LUFS like saved files, a request can ask for its own `loudness` (such as -14 for
+  video), and the PCM stream gets a steady gain learned for each voice. Noise Gate, Compression and
+  Normalize run in that order everywhere. See [Settings](#settings).
+- **Our own MP3 encoder.** MP3 Also uses an encoder written for the app; no outside MP3 library
+  is carried.
+
+- **48 kHz speech with MOSS-TTS-Local.** The MOSS-TTS-Local 1.5 engine speaks at 48 kHz (twice
+  the 24 kHz of before), with voice clones encoded on the GPU when there is room. It is now the only
+  MOSS engine. See [Speaking text](#speaking-text).
+- **24-bit WAV everywhere.** Every WAV the app saves, and every WAV the local API sends, is
+  24-bit. Older 16-bit files still open. See [Saved files](#saved-files).
+- **A full Call tab.** See [Calls](#calls).
+  - **Host a call** or **Join a call** with other copies of aiVoiceTools, over the Internet or a
+    local network, with clear 48 kHz voice. The app opens the router port for you when it can.
+  - **Local guest:** a second person at the host's computer joins on their own USB headset.
+  - **App Input** and **Browser Input:** another app (a music player, an AI voice app) and a web
+    browser (someone on a web call) join the call as guests, through the aiVT audio devices on
+    Mac, Windows and Linux. The app sets up and updates these devices itself.
+  - **Mix-minus:** everyone, apps included, hears everyone else and never themselves.
+  - **Recording:** each person's own recording, a multitrack WAV with one channel per person, a
+    mono mix, and subtitles for each person and for the whole call. Clean Audio and Normalize
+    Loudness are there if you want them.
+- **MP3 Also:** every saved WAV also gets an MP3 copy of the same name.
+- **Voice Isolator:** **Clean voice** takes background noise out of the microphone (Record) or a
+  file before it is transcribed, and **Clean Audio** does the same for call recordings.
+- **Record:** live speech to text from the microphone, with **Smart ends** (it knows when you
+  have finished a sentence), **Separate Speakers**, and the microphone's Volume, Noise Gate and
+  Compression. See [Transcribing speech](#transcribing-speech).
+- **A new layout:** the same headed sections on every tab, one option per row with its help
+  beside it, rows that hide when they don't apply, and Settings behind the sliders button at
+  the top right.
+- **Pace and pause tags** (`[slow]`, `[fast]`, `[pause 2s]`) that work with every voice, and a
+  **Pronunciation dictionary**. See [Pace and pauses](#pace-and-pauses).
+- **MCP server** for AI agents on the local API. See
+  [MCP server and ElevenLabs-compatible API](#mcp-server-and-elevenlabs-compatible-api).
+- **One installer per computer:** the Mac DMG and the Windows MSI carry everything, the audio
+  devices included.
+
 ## Install
 
-1. Open `aiVoiceTools-<version>.dmg` and drag **aiVoiceTools** into **Applications**.
-2. The app is signed ad hoc, not by an identified developer, so the first time macOS may refuse to
-   open it. Right-click (or Control-click) the app in Applications, choose **Open**, then **Open**
-   again. Later launches open normally.
+**Mac:** open `aiVoiceTools-<version>.dmg` and drag **aiVoiceTools** into **Applications**. The app
+is signed ad hoc, not by an identified developer, so the first time macOS may refuse to open it.
+Right-click (or Control-click) the app in Applications, choose **Open**, then **Open** again.
+Later launches open normally.
 
-On an NVIDIA DGX Spark (or another ARM Linux computer with an NVIDIA GPU, NVIDIA's driver 580 or
-newer and Ubuntu 24.04 or newer), install the CUDA package, which runs the voice model on the GPU through
-CUDA:
+**Windows:** run `aiVoiceTools-Setup-<version>-vulkan-win-x64.msi` (any recent graphics card) or
+`aiVoiceTools-Setup-<version>-cuda-win-x64.msi` (an NVIDIA graphics card) and approve the
+administrator prompt. It installs for all users and adds Start menu and desktop shortcuts and the
+firewall rule calls need. A zip of the same build runs without installing.
+
+**Linux:** install the package with apt, which also installs the libraries it needs:
 
 ```
-cd ~/Downloads; sudo apt install ./aivoicetools-cuda_<version>_arm64.deb
+cd ~/Downloads; sudo apt install ./aivoicetools_<version>_amd64.deb
 ```
 
-It takes the place of the plain `aivoicetools` package if that one is installed.
+**Audio devices for App Input and Browser Input (Mac and Windows):** the first time aiVoiceTools
+starts (after its license is accepted) it installs its own audio devices, **aiVT App Feed**, **aiVT
+App Mix**, **aiVT Browser Feed**, **aiVT Browser Mix** and **aiVT Full Mix**, so other apps can join a
+call (see [Calls](#calls)). The Mac asks for your password once;
+Windows asks for administrator approval. On every later start the app compares the installed
+devices with the copy it carries and updates them only when they differ, so most updates ask for
+nothing. **App audio driver** in Settings, Call installs or removes them by hand. There is no
+separate driver installer: the DMG's app and the Windows MSI and zip carry them. The MSI has them
+as the option **App audio driver** on its features page, on by default; leave it out on a computer
+with Secure Boot on (see [Calls](#calls) for when Windows loads them), and run the installer again
+(Change) to add it later. On Linux nothing is installed: the app makes the devices itself
+through PipeWire while App Input or Browser Input is on.
 
 Only one aiVoiceTools runs at a time. Opening it again (from Applications, from a mounted DMG, or
 the program itself) brings the open window to the front instead of starting a second copy.
 
 ## First run: the voice model
 
-A new install speaks with MOSS-TTS 1.5, a separate download. On the first launch its download
+A new install speaks with MOSS-TTS-Local 1.5, a separate download. On the first launch its download
 starts with no click when the disk has room for it, at the size picked for this computer (see
 **Model** under Settings below); otherwise Settings says how much room it needs.
 
@@ -71,7 +139,7 @@ runs as HQ8-bit (see below), or with its 8-bit copy with less than 16 GB of memo
 start with a GGUF model: Full precision (HQ16-bit, 6.3 GB), or Standard (3.6 GB) with less than
 16 GB, and on the CPU Standard, or Compact with less than 16 GB. The bar shows how far it has got, and if you quit, the download carries
 on where it stopped next time. Until the model is present, Generate, Try it and the
-local API make no sound and say "Model not yet downloaded" while the download runs, or "Model
+local API make no sound and say "Model not downloaded" while the download runs, or "Model
 missing" when none is running. If an MLX model cannot start on your computer and a GGUF model is already
 downloaded, the app says "Unable to use MLX, switching to Standard engine" and speaks with that one for that run. If there is
 none, the app and the local API say why and make no speech.
@@ -80,7 +148,7 @@ In **Settings > Model**, a model from a publisher other than HoppouAI, mlx-commu
 asks before it downloads. The app's license and the notices of everything built into it are in
 `aiVoiceTools.app/Contents/Resources`.
 
-Models, in the **Settings** tab under Model (each can be downloaded, used or deleted there). To
+Models, in **Settings** (the sliders button at the top right) under Model (each can be downloaded, used or deleted there). To
 switch models, first click **Download**, then click **Use** when it has finished: downloading
 alone does not change the model in use.
 
@@ -107,12 +175,29 @@ When Hugging Face cannot be reached the app shows the list from last time, or th
 above and the MLX default.
 Each download is checked against its published SHA-256, where the hub gives one, before it is used.
 
+## The window
+
+![The Speak tab](docs/screenshots/speak.png)
+
+The tabs along the top are **Speak**, **Voices**, **Transcribe**, **API** and **Call**. The
+sliders button at the top right, beside the Donate heart, opens **Settings**.
+
+Every tab is laid out the same way. Options sit in cards with a small gray heading (Voice,
+Delivery, Output, and so on), and each option is one row: its switch on the left, its name, a
+short gray line on what it does, and its control on the right. An option that only matters while
+another is on sits indented under it and is hidden while that one is off; for example **Output**
+and **Listen while speaking** under **Speak** on the Transcribe tab, or **Merged Mono** under
+**Multi Master** on the Call tab. Options most people never change are under **Advanced**, closed
+until you open it. Each setting is in one place only.
+
 ## Speaking text
 
 1. Choose **Text**, then type or paste.
-2. Pick a **Voice**, a **Speed** (0.5x to 2x; the pitch stays the same) and an **Output**:
-   **Play**, **Save**, or **Both**.
-3. Click **Generate**. **Stop** ends it at once.
+2. Pick a voice in the **Voice** card, a **Speed** (0.5x to 2x; the pitch stays the same) in
+   **Delivery**, and what happens **After making it** in the **Output** card: **Play**, **Save**,
+   or **Both**. Turn on **MP3 Also**, just under it, to get an MP3 copy of every saved file too.
+3. Click **Play** (it reads **Save** or **Play + Save** to match) in the bottom bar. **Stop**
+   ends it at once.
 
 While it plays, the bar works as a level meter. Speech starts playing before the whole text is
 done: the app first gathers enough audio that playback does not run dry. That is a few seconds on
@@ -134,8 +219,10 @@ after at least 0.3 s of quiet, and that sound is still loud when the piece stops
 word fades out), the piece ends in the pause instead. Every MOSS piece ends with a 10 ms fade, so
 none stops mid-sound. Breeze-TTS-2 does not do this, so its pieces are left as they are.
 
-**Strictness** is how closely the voice follows the text and the voice description. 1.0 (the
-default) is the fastest; higher values are stricter but take about twice as long.
+**Strictness**, under **Advanced** at the bottom of the Speak tab, is how closely the voice
+follows the text and the voice description. 1.0 (the default) is the fastest; higher values are
+stricter but take about twice as long. **Max length** is there too: on **auto** the model decides
+how long each piece may run.
 
 Before text goes to a voice model, the app leaves out what reads badly, such as emoji and odd
 symbols, and the status line says how many characters were not read. The full rules are under
@@ -175,10 +262,13 @@ as `target_seconds` (see [Local API for other apps](#local-api-for-other-apps)).
 On the **Speak** tab, **Voice source** is either:
 
 - **Voice design**: pick a preset or describe the voice in your own words, and choose a **Seed**.
-  With MOSS-TTS 1.5, a woman's voice needs "Female" as the first word of the description, for
-  example "Female, warm, calm narrator."; without it MOSS often speaks with a man's voice.
+  If MOSS speaks with a man's voice where you wanted a woman's, put "Female" first in the
+  description, for example "Female, warm, calm narrator.".
+  The **Description** box is several lines tall, so a long description stays readable.
+  Changing the description may not change the voice the way you want: how much a model follows
+  it depends on the model.
   The same seed, text and description give the same voice. **Random** picks a random seed;
-  **Keep** saves the voice **▶ Try it** plays as a saved voice: the voice reads a short script
+  **Save as voice** saves the voice **▶ Try it** plays as a saved voice: the voice reads a short script
   that holds every sound of English (about 11 s), and that reading is saved the way an imported
   clip is, as a clone. From then on the voice no longer depends on the seed: it sounds the same
   with any text, on any engine or size, and the green light on the bottom bar is on while it is
@@ -191,15 +281,20 @@ On the **Speak** tab, **Voice source** is either:
   from a seed always uses that seed, a cloned voice always the same one, and the description, seed
   and strictness in Voice design are not applied. Designed voices are in the same list, marked (designed): choosing one speaks
   with its own description, seed and strictness and leaves Voice design as it is. **▶ Try it** beside the menu,
-  and on every voice in the Voices tab, plays a short line in that voice (click again to stop).
+  and beside the Saved voices menu on the Voices tab, plays a short line in that voice (click again to stop).
 
-**Seed audition**, in the Voices tab below the saved voices, speaks one sentence with several
-seeds (up to 10) and its own description, so you can hear the voices side by side. **Keep** saves a take you like as a voice, named after the
+![The Voices tab](docs/screenshots/voices.png)
+
+The **Voices** tab has three cards, in this order: **Saved voices**, **Clone from a clip** and
+**Find a voice by seed**.
+
+**Find a voice by seed**, last on the Voices tab, speaks one sentence with several
+seeds (up to 10) and its own description, so you can hear the voices side by side. **Save** saves a take you like as a voice, named after the
 preset (or the description's first words) and its seed, such as `Warm-woman-seed-1`; it is then
-under Saved voice and in the saved voices just above, and its row leaves the list. Keep on a long take saves the voice of its first
+under Saved voice and in the Saved voices card at the top, and its row leaves the list. Save on a long take saves the voice of its first
 part (about 450 characters), and the status line says so.
 
-The **Voices** tab is where saved voices are made: choose a reference clip (WAV, MP3, FLAC or Ogg, of
+**Clone from a clip** is where cloned voices are made: choose a reference clip (WAV, MP3, FLAC or Ogg, of
 any length), type exactly what is said in it, and give it a name. Its dead air goes first: the silence before the
 first sound and after the last, and any pause over a second is shortened to one. Then only the first
 30 s of what is left are used, ending at a pause where it finds one, and the app says so ("Using
@@ -208,18 +303,24 @@ first sound and after the last, and any pause over a second is shortened to one.
 speech stop early.
 
 The transcript must say exactly what is heard in the part used: words beyond it teach the voice
-words it never hears. When a Transcribe model is downloaded (see Transcribe), choosing a clip
+words it never hears. The Transcript box starts with a standard script ("Hey, did you hear? The
+young boy took his usual measure of thick orange juice..."), so a recording of that script needs
+nothing typed. Change the words as needed; they go back to the script each time the app starts
+and each time a clip is chosen. When a Transcribe model is downloaded (see Transcribe), choosing a clip
 writes the words down for you: the app transcribes the part used, puts its words in the
 Transcript box and ends the clip right after the last whole word, so the words and the audio stop
 at the same place. Check the words, fix any mistakes, then save.
 Without a Transcribe model, type the words yourself; a transcript that looks too long for the
 part used is pointed out before the voice is saved. **Try it** speaks a short line
-in that voice first; **Save voice** keeps it. In the Saved voices list, each voice has a radio button
-left of its name and its own **Try it**; check a voice, then **Use**, **Export…**, **Rename** or
-**Delete** beside the Saved voices title act on it (Delete asks once more). Voice tags and
+in that voice first; **Save voice** keeps it. In the Saved voices card, choose a voice in the menu
+(each entry shows its seed and a warning sign where one applies), then use the buttons beside it:
+**▶ Try it**, **Use**, **Export…**, **Rename** and **Delete** (Delete asks once more; the web page
+has all but Export). Voice tags and
 subtitle speakers can use saved voices by name. A voice made from a seed (a designed
-voice, or a take kept from the Seed audition) shows its seed beside its name; a voice cloned from
+voice, or a take kept from Find a voice by seed) shows its seed beside its name; a voice cloned from
 a clip has none.
+
+![The Saved voices menu](docs/screenshots/voices-menu.png)
 
 ### Exporting and importing voices
 
@@ -235,9 +336,9 @@ status line names when it is imported). The layout is under
 
 **To export a voice**
 
-1. Open the **Voices** tab and check the voice's radio button under Saved voices (saved and
-   designed voices both export).
-2. Click **Export…** beside the Saved voices title and choose where to save the file. If the model is still loading,
+1. Open the **Voices** tab and choose the voice in the Saved voices menu (saved and designed
+   voices both export).
+2. Click **Export…** beside the menu and choose where to save the file. If the model is still loading,
    the export waits for it.
 3. A saved voice that keeps the clip it was saved from (every voice saved since 0.2.78) is
    written at once, with that clip. Any other voice reads the two scripts, which takes about as
@@ -325,10 +426,53 @@ Definitions are not spoken. Other brackets, such as `[sigh]` or `(laugh)`, stay 
 tag that is not defined, or a name with no voice, stops before any audio with a message naming the
 tag and line. Tags also work in subtitle cues and in the local API's `input`.
 
+## Pace and pauses
+
+Change the pace of part of the text, or add a pause, with these tags:
+
+- `[slow]` ... `[/slow]` speaks the words in between more slowly (about 0.85x).
+- `[fast]` ... `[/fast]` speaks them faster (about 1.15x).
+- `[pause]` adds half a second of silence; `[pause 0.5s]`, `[pause 500ms]` or `[pause 2]`
+  (seconds) add that much, from 0.1 to 10 seconds.
+
+Example:
+
+```
+Welcome back. [pause 1s] Today, [slow]listen carefully[/slow],
+then [fast]we'll go through the rest quickly[/fast].
+```
+
+The tags are not spoken. The app does the work itself (the pitch is kept), so they work with
+every voice model, in the Speak tab, subtitles, text files and the local API's `input`, and
+together with voice tags. Speed in the window still applies on top: `[slow]` at Speed 1.2x
+comes out at about 1.02x.
+
+- A `[slow]` or `[fast]` with no closing tag lasts to the end of the text (in subtitles, to the
+  end of its cue). In subtitles, open and close a pace tag in the same cue: a `[/slow]` in the
+  next cue counts as a closing tag with nothing open.
+- Tags cannot be put inside each other: `[slow]` ... `[fast]` before `[/slow]`, or a `[/slow]`
+  with no `[slow]` before it, stops before any audio with a message saying why. So does a pause
+  outside 0.1 to 10 seconds.
+- In subtitles, a pause counts toward the cue's time; a cue that no longer fits is sped up or
+  pushes the next cue later, as any long cue does.
+- With **Fixed length** on, the tags are left out (the length sets the pace), but they are
+  still checked, so a mistake in them still stops with its message.
+- Tags are read in any case (`[Slow]`, `[PAUSE 1s]`). Other short brackets, such as `[sigh]`,
+  are left for the model as before; a longer one such as `[pause for effect]` (no length in it)
+  is dropped, and one with numbers in it is read as plain words.
+- The app takes every pause tag it reads out of the text before the model sees it and adds the
+  silence itself, so a pause is never made twice.
+
 ## Speaking subtitles
 
+![The Speak tab, Use File](docs/screenshots/speak-file.png)
+
 1. Choose **Use File** and click **Open** (an .srt, a .voices.txt or any .txt).
-2. Click **Generate**. Subtitles are always saved to a WAV file.
+2. Pick the voice and **Output** (Play, Save or Both) as for typed text, then click **Generate**.
+
+The voice controls (Voice source, preset, description, seed, strictness, speed) set the file's
+default voice: lines with no speaker or voice tag speak in it. Speakers and `[voiceN]` tags in the
+file keep their own voices (speakers as set in the Speakers table). **Timing** (below) is only for files.
 
 When the subtitles name their speakers, each speaker gets their own voice. These forms are
 recognized at the start of a cue line:
@@ -392,8 +536,9 @@ on top of it (the total stays between 0.5x and 2x of the natural speech). A cue 
 timecode (missing, malformed, or ending before it starts) is spoken right after the cue before it,
 after a 0.3 s pause; a file with no timecodes at all is read line by line, in order.
 
-Subtitles are rendered whole and saved. Tick **Play after generation** to hear the saved file from
-the start once it is completely written.
+Subtitles with timecodes are rendered whole, so with **Play** or **Both** the file plays from the
+start once it is completely written; **Save** or **Both** keeps it in the save folder. A plain text
+file plays while it is made, as typed text does.
 
 ## Transcribing speech
 
@@ -403,23 +548,40 @@ download it once; **Default** is Large v3 Turbo on a GPU and Small on the CPU:
 | Model | Download | Good for |
 | --- | --- | --- |
 | Large v3 Turbo | 1.6 GB | A GPU: near Large v3, several times faster |
-| Large v3 | 3.1 GB | The most accurate, the slowest |
+| Large v3 Translate | 3.1 GB | The most accurate, the slowest; can translate into English |
 | Small | 970 MB | The CPU |
 | Base | 290 MB | The fastest, the least accurate |
 
-Open an audio file (WAV, MP3, FLAC or Ogg Vorbis, up to three hours), choose the language or leave
-it on **Detect**, and click **Transcribe**; **Stop** ends it. The model loads the first time (a few
+The default model, **Whisper large-v3-turbo**, is made by OpenAI, released October 1, 2024,
+under the MIT license. All four models are OpenAI's Whisper models: the app downloads OpenAI's own
+published weights from Hugging Face (for example `openai/whisper-large-v3-turbo`: its
+`model.safetensors`, `config.json`, `generation_config.json` and `tokenizer.json`), not a copy
+converted by someone else, and reads them with our own engine.
+
+![The Transcribe tab, Use File](docs/screenshots/transcribe-file.png)
+
+A switch at the top of the tab picks **Record** (listen to an input, live; see below) or
+**Use File**. The **Speech model** row, with its Download button, is in the first card of
+either.
+
+In **Use File**, open an audio file (WAV, MP3, FLAC or Ogg Vorbis, up to three hours) in the
+**Audio file** card, choose the language or leave it on **Detect**, and click the red
+**Transcribe** button in the bottom bar (it takes the place of Record); **Stop** ends it. The model loads the first time (a few
 seconds) and stays loaded; it runs on the device Settings chooses for speech, next to the voice
 model, which stays loaded too. When the GPU has no room left for it, it runs on the CPU. While speech to
 text writes words down (here, a clip's words on the Voices tab, the web page or the API), the
-green light on the bottom bar is on and the status line says "Sampling Audio" with the GPU
-or CPU it runs on.
+GPU light on the bottom bar is green and says **GPU in use** (or **CPU in use** when it runs on
+the CPU).
 
 - **Translate to English** writes the speech in English, whatever language it is in. Large v3
-  Turbo was not trained to translate; choose Large v3, Small or Base for it.
+  Turbo was not trained to translate; choose Large v3 Translate, Small or Base for it.
+- **Clean voice** cleans the file's audio before it is transcribed: the Voice Isolator model keeps
+  the voices and removes background noise, music and echo. The model (256 MB) downloads into the
+  models folder the first time. It is quick on a GPU; on the CPU it takes several times as long
+  as the audio.
 - **Word timings** find when each word is said, so subtitles follow the speech closely; off, each
   subtitle shares out its segment's time by length.
-- **Speakers** tells voices apart by how they sound (no extra model) and tags each subtitle with
+- **Separate Speakers** tells voices apart by how they sound (no extra model) and tags each subtitle with
   its voice: `[voice1]` in .srt and .txt, `<v voice1>` in .vtt, and in the transcript shown. **Auto**
   finds how many voices there are (up to 8) from where joining voices costs the most; when you
   know, choose the count (2 to 8), which is more reliable, above all for similar voices or a
@@ -433,33 +595,60 @@ seven seconds at most per subtitle, breaking at sentence ends and pauses), **.tx
 per line) or **.json** (segments and words with their times, and the text as shown). **Speak as subtitles** opens it on
 the Speak tab as subtitles, to speak it again in another voice. The web page has the same tab.
 
-### LiveChat: the microphone, live
+### Record: the microphone, live
 
-The **LiveChat** switch on the Transcribe tab listens to a microphone and writes down what it
+The red **● Record** button at the bottom of the Transcribe tab (beside Help; it reads **■ Stop**
+while recording) listens to a microphone and writes down what it
 hears, one phrase at a time, so another program on this computer (for example a chat bot) can
-hold a spoken conversation with you. Choose what it listens to in **Listen to** on the same row:
+hold a spoken conversation with you. The button shows while the switch at the top of the tab is
+on **Record**.
+
+![The Transcribe tab, Record](docs/screenshots/transcribe-record.png)
+
+Its options are in four cards: **Input**, **Phrases**, **Save** and **Speak back**. Choose what
+it listens to in **Input**:
 any microphone, a virtual device that carries another app's sound, or **System sound: ...**, the
 sound this computer plays (for example a call or a video in another app; on a Mac this needs
 macOS 14.6 or later and access under System Settings, Privacy & Security, Screen & System Audio
 Recording). **System default** follows the system's choice of microphone; the list is read again
 each time it opens, so a microphone plugged in since shows up. The bar beside it shows how loud
-the input is. A phrase ends
+the input is, after the rows below it. **Volume** (-24 to +12 dB, 0 to start), **Noise Gate**
+(-50 to -20 dBFS: quieter sound fades out; -50, the gentlest, to start) and **Compression** (2:1,
+ceiling -3 dB, off to start) shape the input before it is written down and saved, the same row a
+call's microphone has; they can be changed while recording and are heard at once. The
+High-pass filter in Settings, Sound comes first for a microphone (not for System sound). A
+phrase ends
 when you pause: **Pause** on the same row is how long a quiet stretch ends it (0.65 seconds by
-default, 0.5 to 3), so a breath mid-sentence does not. A phrase that goes on without a pause is
+default, 0.5 to 3), so a breath mid-sentence does not. With **Smart ends** on (beside Pause, on
+by default), the SAVA speech detection model listens too: a phrase ends as soon as your sentence
+sounds finished, a pause mid-sentence does not end it, and coughs, knocks and music do not start
+one. Then a quiet of the Pause, or 1.6 seconds if that is longer, ends a phrase the model is
+unsure about. The model (51 MB) downloads into the models folder the first time Record starts
+with Smart ends on; until it is ready, the Pause alone ends phrases. It runs on the CPU and uses
+a few milliseconds per 40 ms of sound. With **Clean voice** on (beside Smart ends), the
+microphone is cleaned before it is transcribed: the Voice Isolator realtime model keeps the
+voice in front of the microphone and removes background noise and other voices. It runs on the
+GPU, so the switch shows only on computers fast enough to run it live (at least 1.5 times faster
+than real time); the app measures that once per version and GPU, in the background, the first
+time the Transcribe tab opens, without downloading anything. The model (233 MB) downloads into
+the models folder the first time Record starts with Clean voice on; until it is ready the
+microphone is transcribed as heard. It adds about 0.15 seconds of delay. A phrase that goes on without a pause is
 cut at its quietest moment once it reaches 25 seconds. While the Transcribe tab is open, the
 phrase being said shows as it grows (about once a second), and each finished phrase stays in the
 box.
 
-While the app is speaking (from the window, the web page or the API), LiveChat does not listen,
-and for half a second after, so a program talking to you through the app does not hear itself.
+While the app is speaking (from the window, the web page or the API), Record keeps listening
+when **Listen while speaking** is on (for headphones; see below). With it off, Record does not
+listen then, and for half a second after, so a program talking to you through speakers does not
+hear itself.
 
-LiveChat uses the tab's language, and the tab's model unless **Model** on its row names another.
-A smaller model (Small or Base) writes each phrase down sooner, with a few more mistakes; Large v3
-Turbo is the most accurate of the quick ones. While LiveChat is on, the
-speech-to-text model stays loaded on every tab. LiveChat is off whenever the app starts, so the
+Record uses the tab's language, and Large v3 Turbo unless **Speech model** in its Input card
+names another (it no longer follows the model for files). A smaller model (Small or Base) writes each phrase down sooner, with a few more mistakes; Large v3
+Turbo is the most accurate of the quick ones. While Record is on, the
+speech-to-text model stays loaded on every tab. Record is off whenever the app starts, so the
 microphone is used only after you turn it on.
 
-Other programs on this computer listen to LiveChat through the local API (see
+Other programs on this computer listen to Record through the local API (see
 [Local API for other apps](#local-api-for-other-apps)), one at a time: the program that asks
 first is on the call, and the row says which; others are told the line is busy until it hangs
 up, stops asking for 30 seconds, or you click **End call**. During a call, only that program may
@@ -471,13 +660,305 @@ said no, turn it back on in System Settings, Privacy & Security, Microphone; a n
 app may ask again. On Windows, desktop apps need Settings, Privacy & security, Microphone, "Let
 desktop apps access your microphone".
 
+While Record is on, the row of lights at the bottom (on every tab) shows a green **Mic is on**, so you can see at a glance
+that the microphone is being heard (and that any app listening through the local API hears it
+too). With Record off it reads **Mic is off**.
+
+### Record: saving and speaking
+
+The rows under **Record** has three switches for what happens to each phrase besides showing in
+the box. Change them while Record is off; they apply the next time it is turned on. The line under them
+shows the folder the files go to (the save folder, see [Settings](#settings)), with an **Open
+folder** button. When the web page turns Record on, it uses the same choices:
+input, output, voice and switches. Other apps cannot turn Record on; only the window and its web page can.
+
+- **Save text** also writes each phrase to a text file, one line per phrase with the time it was
+  said: `livechat-2026-11-23-182400.txt`.
+- **Save audio** records everything the input hears to a WAV file, with subtitles for that
+  recording in an `.srt` file of the same name, written as each phrase is heard. The subtitles'
+  times match the recording, so the pair opens together in a video editor or a player. While the
+  app is speaking (and Record is not listening), the recording holds silence, so the times stay
+  right.
+- **Speak** says each phrase aloud as soon as it is written down, in the saved voice chosen
+  beside it (voices you saved on the Voices tab). A whole phrase at a time sounds natural;
+  phrases are spoken one after another, in order, and the next one is made while one plays.
+- **Output** chooses where Speak plays: speakers, a particular pair of headphones, or a virtual
+  device that carries the sound into another app. **System default** follows the system's
+  choice. The list is read again each time it opens.
+- **Listen while speaking** (on by default) keeps Record listening while the app speaks, so
+  nothing you say is lost. Use headphones with it: with speakers, the microphone would write
+  down the app's own voice. Turned off, Record stops listening while the app speaks (and for
+  half a second after).
+- **Separate Speakers** tells voices apart. Each time the speaker changes, the time and the speaker's
+  name (**Speaker 1**, **Speaker 2**, ...) are written before what they say: in the transcript,
+  the text file, the subtitles (as `[Speaker 2]` at the start of the line) and the API stream.
+  Voices are told apart by their sound alone, one phrase at a time, so a label never changes
+  once written; short phrases (under about half a second) keep the last speaker. It is the same
+  setting as **Separate Speakers** for audio files.
+
+With both **Save text** and **Save audio** on, the three files share one name. A new set is
+started each time Record is turned on; an existing file is never replaced.
+
+## Calls
+
+![The Call tab](docs/screenshots/call.png)
+
+The **Call** tab (the last tab) carries live voice between copies of aiVoiceTools on
+different computers, over the Internet or a local network. Everyone in a call hears everyone else
+and never themselves. **Headphones are required**: there is no echo removal, so speakers would
+send the others their own voices back.
+
+While Host is on or you are in a call, the GPU is left to the call: the voice model and
+speech to text are unloaded (speech to text loads again only to make a recording's subtitles,
+and goes once they are done; with LiveChat on it stays, as LiveChat needs it). The other tabs
+are dimmed, apart from Settings, until you hang up or turn Host off, and the local API refuses
+speech and transcripts meanwhile. The voice model loads again when you next open Speak or
+Voices.
+
+Calls are started, hosted and recorded only from the window or its web page; other apps on this
+computer cannot press the Call tab's buttons through the local API (see
+[Keys for the local API](#keys-for-the-local-api)).
+
+**Hosting a call**
+
+1. Turn on **Host**. The app picks a new random port (10,000 to 65,535), asks the router to open
+   it (UPnP, then PCP, then NAT-PMP) and finds this computer's Internet address. The port stays
+   open while Host is on and closes when Host turns off or the app quits.
+2. Send the address shown (like `203.0.113.5:47100/k7m2q9ab`) to the others yourself, by text
+   message for example. **Copy** puts it on the clipboard. The part after the slash is a one-time
+   code: a caller without it is turned away, and a new one is made each time Host turns on.
+3. Turning Host on also joins you to your own call. While **Your name** is still empty, you join
+   as "Host"; a name you typed is kept. To end the call, turn Host off (guests turn **Join**
+   off).
+
+Behind a router the address shown is the outside (Internet) address. On the same local network,
+most routers can't reach their own outside address from inside, so send the local address shown
+under it instead (it has its own **Copy**).
+
+If the router's own Internet address is in the range providers share among customers
+(carrier-grade NAT, 100.64.0.0/10), no port can be opened and the tab says this computer can't
+host; you can still join other people's calls. If the router reports a private address, or one
+that differs from what the Internet sees, another router (often the provider's modem) may sit
+in front of it: the tab notes this, and if callers from outside get no answer, forward the UDP
+port on that one too, or turn on its bridge or passthrough mode. If the router has UPnP, PCP and
+NAT-PMP turned off, forward a port on the router yourself and turn on **Use my own port instead
+of UPnP** in Settings.
+
+On Windows, the setup program adds a Windows Firewall rule ("aiVoiceTools calls") that lets
+aiVoiceTools receive calls on any port. A copy run from the zip has no such rule: the Host a call card
+says so, and calls need aivoicetools.exe allowed in Windows Security under "Allow an app through
+firewall".
+
+**A local guest on their own headset**
+
+A second person at the host's computer can join the call on a USB headset of their own. In the
+**Host a call** card, with Host on, turn on **Local guest**, type the **Guest name** and pick the **Guest
+microphone** and **Guest headphones**: the headset's own, not yours. The guest joins once Host is
+on and both are chosen, and is in the sessions list like anyone calling in: their own track,
+recording and level meter, and their headphones play everyone but themselves. The headset is
+remembered for next time. The guest's sound cards are fixed while they are in the call; turn Local
+guest off to change them (not while a take is on or its recordings are being saved). A Bluetooth
+headset drops to a lower-quality mode while its microphone is open, so a USB or wired headset
+sounds better.
+
+**Other apps in the call: App Input and Browser Input**
+
+Two other apps on the host's computer can join the call, each with its own track and recording:
+**App Input** (a jingle player, a music player, an AI voice app) and **Browser Input** (a web
+browser, for example someone on a web call or a page that plays sound). The two work the same way,
+each with its own pair of audio devices. aiVoiceTools carries these devices (**aiVoiceTools
+Devices**). It installs them the first time it starts, and on every start it checks their version
+and updates them when a newer copy came with the app. The Mac asks for your password and Windows
+asks for administrator approval, and the sound stops for a moment while they install. On Linux
+nothing is installed and nothing asks for approval: while an input is on, the app makes its devices
+itself in PipeWire (the sound system of current Linux desktops), and they go away when it turns off
+or the app quits.
+
+In the **Host a call** card, with Host on, the **App Input** and **Browser Input** rows come first.
+Turn one on and its name row appears under it (**App Input name**, **Browser Input name**): type
+what everyone sees for that sound. The level meter on the row shows what the app plays. These
+devices appear in other apps (on a Mac and on Linux each pair while its switch is on, and Full Mix
+while either is on; on Windows whenever the driver is installed):
+
+- **aiVT App Feed** and **aiVT Browser Feed**: audio coming into aiVoiceTools. Choose one as the
+  other app's speaker or output; what the app plays joins the call.
+- **aiVT App Mix** and **aiVT Browser Mix**: audio going out of aiVoiceTools. Choose the matching
+  one as that app's microphone or input. It carries everyone in the call except that app's own
+  sound, so the app and the browser hear each other.
+- **aiVT Full Mix**: audio going out of aiVoiceTools, for a recorder. It carries the whole call,
+  both inputs included.
+
+Three examples:
+
+- **An AI voice app as a guest.** In the AI app, set the speaker to **aiVT App Feed** and the
+  microphone to **aiVT App Mix**. It hears everyone in the call and answers into the call, and
+  never hears its own voice back.
+- **Someone on a web call.** In the browser's call page, set the speaker to **aiVT Browser Feed**
+  and the microphone to **aiVT Browser Mix**. The person on the web call hears everyone else and
+  joins the call as one more guest.
+- **An external recorder for a backup recording.** In the recorder, set the input to **aiVT Full
+  Mix**. It records the whole call, every guest and both inputs included.
+
+Each input joins once Host is on. An app with no device setting of its own uses the computer's
+default output: choose its Feed in the sound settings while it plays. The devices are mono, 48 kHz.
+They never become your default speakers or microphone.
+
+To remove aiVoiceTools Devices, press **Remove app audio driver** in Settings, Call (turn App
+Input and Browser Input off first). aiVoiceTools then leaves them off until you press **Install app audio driver**
+there. On a Mac you can also run this in Terminal:
+
+```
+sudo rm -rf /Library/Audio/Plug-Ins/HAL/aiVoiceToolsDevices.driver; sudo pkgutil --forget com.taketwopartners.aivoicetools.devices; sudo killall coreaudiod
+```
+
+On Windows the devices are a small audio driver. Until it has a Microsoft signature, Windows loads
+it only on a computer in test mode; aiVoiceTools says so in Settings instead of installing it.
+To install or remove it by hand, open a command prompt as administrator in the **devices** folder
+next to aiVoiceTools.exe and run:
+
+```
+aivoicetools-devices-setup.exe install aivoicetools_devices.inf
+aivoicetools-devices-setup.exe remove aivoicetools_devices.inf
+```
+
+**Joining a call**
+
+Type **Your name**, turn on **Join** in **Join a call**, paste the address the host sent into
+**Host address** and press **Call Remote**. If nothing answers within 8 seconds, the status line
+says so, with what to check. Turning **Join** off leaves the call. Host is off while you are in someone else's call.
+
+**Sessions**
+
+The sessions list shows who is in the call (greyed out when not connected). The host's computer
+sees everyone and can rename and mute anyone; a remote sees only its own session and can rename
+and mute only itself. The names show in full, up to 40 characters. A muted session is heard by no one; a session the host muted stays
+muted until the host opens it again. Everyone who joins the host's call (remote callers, App
+Input, Browser Input and the Local guest) starts muted: the host turns each one's **Mute** off once they are
+ready. The host's own row starts open. The **Status** light beside each name shows
+the share of its sound packets lost in the last minute: green under 4%, yellow from 4% to 15%, red
+over 15%, and red at once after a second with no sound at all. Hovering over it shows
+the numbers: packets lost, the round trip to the host, jitter (how unevenly packets arrive)
+and how long this computer holds that voice before playing it, and the Volume, Noise Gate and
+Compression that person's own computer says it applies to its microphone (it is applied there,
+before sending). Beside each **Mute** switch a meter shows that
+session's live level: your own microphone on your row, each voice as heard here on the others.
+
+Each session also has a **Volume** slider (-24 to +12 dB, 0 dB to start) to turn that person up
+or down so everyone is about as loud, a **Noise Gate** slider (-50 to -20 dB, -30 dB to start),
+which fades out sound quieter than its level, and a **Compression** switch (2:1, never over
+-3 dB), the last two the same as for speech made in the app. Only the host's computer sets them, for every session
+including its own; a remote sees its own. The host's computer remembers them by name: when a
+name it has set them for is in the call again (App Input and Browser Input included), it gets the same
+settings back, even after the app restarts; a new name starts at the defaults. They apply to the live sound everyone hears, and to
+each voice in the multitrack WAV (below); the single recordings keep the microphone as it was.
+
+**Recording a call**
+
+Host and Call Remote start a call that is not recorded, so everyone can talk first. When
+everyone is ready, the host presses **Record** at the bottom of the Call tab; it turns into
+**Stop**, and the others see "Recording". Each computer records its own microphone as it comes
+in (48 kHz, 24-bit mono WAV), silent while muted; someone who joins during
+the recording is recorded from then on. The host's computer also keeps a copy of each guest as
+heard in the call ("call copy"), in case a guest's own recording never arrives; it stays after
+the guest's own recording is in, to compare or delete by hand. Each recording's files go in a
+folder of their own inside the save folder, named after when the recording started
+(`2026-11-25 06-10-00`); on the Call tab, **Open folder** opens the last recording's folder.
+
+**Stop** ends the recording; the call stays connected. Each guest's computer then sends its
+recording to the host on its own, in 1 MB parts, each checked on arrival; a broken-off sending
+picks up where it stopped, and the whole file is checked before it is kept. The **Recording**
+column shows Waiting, then Saved.
+
+Hanging up (turning **Join** off) is greyed out while recording, and after Stop until the recordings are safe: for a
+guest until the host has its recording, and for the host (with Host off) until every guest's
+recording is saved. A guest whose recording could not be sent after five tries may hang up; its
+own copy stays in its recording folder.
+
+Once every recording is in, the recording's folder on the host has (`<time>` is when the
+recording started):
+
+- `<time>-<name>.wav` for each session: its microphone as recorded, with no Volume, Noise Gate
+  or Compression (only the High-pass filter, when it is on in Settings);
+- `<time>-multi.wav`: every voice in one file, one mono channel each (the host first, then the
+  guests in the order they joined), lined up in time, 48 kHz 24-bit, each channel named after
+  its session (in an iXML chunk, which most audio editors read). Each channel goes through that
+  session's Noise Gate, Compression and Volume as they were during the recording, following each change
+  the host made;
+- `<time>-<name>.srt` for each session: what that person said, from speech to text (the model
+  chosen on the Transcribe tab), timed to their own recording;
+- `<time>-multi.srt`: everyone's subtitles together in time order, each line starting with the
+  person's name in brackets, timed to the multitrack WAV;
+- `<time>-mono.wav`, with **Merged Mono** on: the multitrack WAV mixed down to one mono WAV,
+  turned down as a whole if needed so it never clips.
+
+The switches in the **Host a call** card on the Call tab, under the addresses (shown while Host is
+on), choose what is made. **Multi Master** (on to start) makes the
+multitrack WAV and the combined subtitles; with it off, only each person's own WAV and subtitles
+are kept. **Merged Mono** makes the mono mix and shows only while Multi Master is on.
+**Clean Audio** (off to start) runs each person's recording, the host's own included, through
+the Voice Isolator once every recording is in, before anything else is made from it: background
+noise, music and echo are removed and the voice is kept. The cleaned recording replaces the one
+as recorded, so the multitrack WAV, the mono mix and the subtitles are all made from clean
+voices. It uses the GPU (the CPU without one), and the model (256 MB) is downloaded into the
+models folder the first time. A recording that cannot be cleaned is kept as recorded, and the
+Call tab says why. The recordings of App Input and Browser Input are never cleaned, since they are
+often music or other sound the cleaner would remove.
+**Normalize Loudness** (off to start, under Clean Audio) then brings each person's recording to
+the same loudness: it is measured the EBU R128 way (ITU-R BS.1770) and its level changed so it
+lands at -16 LUFS, with its true peak kept at or under -1 dBTP. A recording with sharp peaks may
+land a little quieter, because only the whole level is changed. It runs after Clean Audio and
+before the multitrack WAV, the mono mix and the subtitles are made, so they all use the evened
+recordings, and each person's Noise Gate level moves with their recording, so it still sits as
+far under the voice. A very quiet recording (someone who stayed muted) is turned up by at most
+24 dB, so room noise does not become as loud as speech. Only the uploaded high-quality files are
+changed, never the live call. A recording with no sound in it is left as it is.
+
+The subtitles are made after Hang up opens, so the call can end while they are being made; the
+Call tab says when they are saved. Without a speech-to-text model downloaded, the WAVs are saved
+and the tab says why there are no subtitles.
+
+**Sound cards**
+
+**Microphone** and **Headphones** pick the sound cards for calls (the system's default unless
+chosen); a change applies to the next call. Calls send 48 kHz mono voice, encoded with Opus.
+
 ## Settings
 
-The **Settings** tab, always the rightmost tab (after Speak, Voices, Transcribe and API), has one card per section; click a
-card's title to open or close it:
+**Settings** opens from the sliders button at the top right, just right of the Donate heart
+(it is lit while the settings show). It has one card per section, in this order: **General**,
+**Sound**, **Engine**, **Call**, **Advanced (Danger)**, **License** and **About**; General and
+Sound start open, and clicking a card's title opens or closes it. The Local API switch is on the
+**API** tab, not here.
 
-- **General**: theme (Auto, Dark, Light; Auto follows the system), the save folder and the engine
-  threads, the CPU threads for the vocoder (**All**, the default, uses every performance core; or
+![Settings](docs/screenshots/settings.png)
+
+
+- **General**: theme (Auto, Dark, Light; Auto follows the system) and the save folder.
+  **Clean up transcripts** (on by default) tidies the final text of the Transcribe tab, call
+  subtitles and the speech-to-text API: a phrase said three or more times in a row (a loop speech
+  models sometimes fall into) is kept once, filler sounds such as "uh", "um" and "hmm" are taken
+  out ("um" stays in Portuguese, German and Icelandic, and "er" is taken out of English only), a short word written
+  twice ("the the") is kept once, and text written all in capitals is put in sentence case.
+  Subtitle timings follow the words that are left. Live text while recording is never changed.
+  Turn it off to get exactly what the speech model heard.
+- **Normalize before transcribing** (the Transcribe tab's Options, off by default): after Clean
+  voice, the audio is brought to -16 LUFS (EBU R128, true peak at or under -1 dBTP) before it is
+  written down, which helps very quiet or very loud recordings. Your file is not changed. It is
+  used for the Transcribe tab, call subtitles and the speech-to-text API (`normalize`), not for
+  LiveChat.
+  **Pronunciation dictionary** (off by default) says words your way before they are spoken:
+  in Speak text, subtitles, text files, the web page and the local API. **Open File** opens
+  `dictionary.txt` in your text editor; it lives beside `settings.toml` (on a Mac
+  `~/Library/Application Support/aiVoiceTools/dictionary.txt`). Put one entry per line as
+  `word = how to say it`, for example `GIF = ghif` or `SQL = sequel`; the left side may be a
+  short phrase. Lines starting with `#` are notes. Matching ignores capital letters and only
+  replaces whole words (`cat` never changes `category`); when entries overlap the longest wins,
+  and bracket tags such as `[voice1]` or `[pause 1s]` are never changed. The file is read at
+  launch and each time the switch is turned on, so after editing it turn the switch off and on.
+  The row says how many entries were loaded and which lines could not be read. While the
+  dictionary is in use (switch on, at least one entry), a green **Dictionary** light shows at
+  the bottom of the window and the web page; hover it for the entry count and the file.
+- **Engine**: the engine threads, the CPU threads for the vocoder (**All**, the default, uses every performance core; or
   choose 1 to that many; choosing reloads the model). **GPU**: the models always run on the best
   GPU (a dedicated card first, then the one with the most memory). They run on the CPU only when
   there is no usable GPU; MOSS-TTS also runs on the CPU when a dedicated GPU has too little memory
@@ -489,9 +970,19 @@ card's title to open or close it:
   title names the GPU and, while it runs on one, "GPU Free:" and its free memory. If the GPU
   fails during a job, the app carries on on the CPU for the rest of the session. More detail is
   under [GPU details and the log](#gpu-details-and-the-log).
-- **Noise Gate** (in General, on by default): how the quiet between words sounds in saved
-  speech (subtitles, text saved with Output: Save, and the local API's WAV answers; with Both, or
-  the API's `play`, the file keeps what you heard). The model sometimes drops a moment of perfect silence into a pause that otherwise holds
+- **The order in Sound** is the order they run in (since 0.5.0): High-pass filter, Noise Gate,
+  Compression, Normalize speech. High-pass works on the microphone only; the other three on the
+  speech the app makes.
+- **High-pass filter** (first in Sound, on by default at 60 Hz): takes the rumble
+  under the frequency in its box (20 to 300 Hz) out of the microphone as it comes in: handling
+  noise, air conditioning and desk thumps. It is a gentle 12 dB per octave filter, so speech,
+  which starts near 85 Hz, is kept. It covers Record on the Transcribe tab and your microphone on
+  a call (what the others hear and your own recording of it); it never changes speech the app
+  makes.
+- **Noise Gate** (in Sound, below High-pass filter, on by default): how the quiet between words
+  sounds in saved speech (subtitles, text saved with Output: Save, and the local API's WAV
+  answers; with Both, or the API's `play`, the file keeps what you heard) and in the local API's
+  PCM stream. The model sometimes drops a moment of perfect silence into a pause that otherwise holds
   a soft room tone, which can sound like a noise gate switching. The setting smooths that out
   either way:
   - **On**: the quiet between words fades smoothly to silence. Sound at -40 dBFS and above
@@ -504,12 +995,14 @@ card's title to open or close it:
     before it (short overlapping grains from random places, so it never repeats on a beat), at the
     level around it, faded in and out over 5 ms.
 
-  The levels are fixed, apart from the opening point following a soft voice down. Speech played
-  live as it is made is left as it is. Saved WAV files are dithered, and each trimmed subtitle
+  The levels are fixed, apart from the opening point following a soft voice down. The local
+  API's PCM stream, which cannot look ahead, is gated as it goes, opening at -45 dBFS with the
+  same 12 dB slope, 5 ms opening and 60 ms fade. Speech the window plays live as it is made is
+  left as it is. Saved WAV files are dithered, and each trimmed subtitle
   take fades in and out over 10 ms, so quiet ends never stop abruptly.
-- **Compression** (in General, below Noise Gate, off by default): a gentle compressor on all
+- **Compression** (in Sound, below Noise Gate, off by default): a gentle compressor on all
   speech, played and saved alike (typed text, text files, subtitles, the web page and the local
-  API).
+  API, its PCM stream included).
   - **What it does:** above -24 dBFS, every 2 dB louder comes out only 1 dB louder (2:1). Then
     3 dB of makeup gain brings the whole back up, so speech at about -18 dBFS comes out where
     it went in. A limiter keeps every sample at or below -3 dBFS. It follows the level over
@@ -525,7 +1018,31 @@ card's title to open or close it:
     speech inside it as it is. Compression works word by word inside every piece as well. It
     runs after the leveling, so with both on, pieces match first and the compressor then
     narrows what is left.
-- **Advanced Settings (Danger)** (in General, last, off by default): a switch that shows extra
+- **MP3 Also** (on the Speak tab in the **Output** card, under **After making it**, off by
+  default; hidden while Output is **Play**): once a WAV is saved (Speak, subtitles, the web page,
+  and the local API with `save`), an MP3 copy with the same name is written next to it
+  (`speech-....wav` and `speech-....mp3`). The MP3 is mono, 128 kbit/s; a 32, 44.1 or 48 kHz WAV keeps its
+  rate and 24 kHz speech is made at 48 kHz (an exact doubling that keeps every sample); the WAV itself stays 24-bit and is not changed. With **Normalize speech** on, the
+  MP3 is made from the normalized WAV. An MP3 that is already there is never replaced, and the
+  app needs no other program to make MP3s: the encoder is the app's own. While Output is **Play** no MP3 copies are made at
+  all, not even for the web page or the local API.
+- **Normalize speech** (last in Sound, below Compression, off by default; called Normalize saved
+  files before 0.5.0): each saved WAV (Speak, subtitles, the web page, and the local API with
+  `save`) and each WAV the local API answers with is measured the EBU R128 way and its level
+  changed so it lands at -16 LUFS, with its true peak kept at or under -1 dBTP. Speech with sharp
+  peaks may land a little quieter, and very quiet speech is turned up by at most 24 dB; a file
+  with no sound in it is left as it is. It runs last, after Noise Gate and Compression.
+  - **The local API's PCM stream** cannot be measured before it is sent, so it gets one steady
+    gain from the voice's loudness, learned from that voice's earlier streams (kept in
+    `stream-loudness.json` in the voices folder, by voice and Compression setting). A voice with
+    no loudness learned yet starts from about -24 LUFS and the gain rides slowly toward the
+    target from the last 3 s of speech, never faster than 1 dB a second and never in pauses. A
+    peak limiter after the gain keeps every sample at or under -1.5 dBFS (about -1 dBTP). It
+    lands within about 1 LU of the target once the voice is known, a little more while the ride
+    settles.
+  - Speech the window plays while it is made is not changed. A request can turn it on or off for
+    itself and pick its own loudness with `normalize` and `loudness`.
+- **Advanced (Danger)** (off by default): a switch that shows extra
   controls for MOSS-TTS. While it is off they are hidden and speech uses the model's own values;
   the values set are kept for the next time it is turned on. Odd values can make speech garble,
   loop, or stop early, so **Default** beside a control, or **Reset all to the model's values**,
@@ -538,20 +1055,21 @@ card's title to open or close it:
     (0.8) and **Audio top-k** (25) limit the choice to the likeliest sounds. **Audio repetition
     penalty** (1, off) makes a sound used in the last 4 seconds less likely again, which can stop a voice that
     loops or stutters; try 1.05 to 1.2. **Text temperature**, **Text top-p** and **Text top-k**
-    (1.5, 1 and 50) do the same for the channel that decides when to keep speaking or stop.
+    (1, 1 and 50) do the same for the channel that decides when to keep speaking or stop.
     An audio temperature below 0.5 is allowed, but the control shows a warning: a take can
     stall, with seconds of silence and lost words.
   - Breeze-TTS-2 does not use these values.
-- **Model**: **Model family** picks Breeze-TTS-2 or MOSS-TTS 1.5 (grayed out in builds without
-  the MOSS engine). MOSS-TTS 1.5 is the family of a new install, and its download starts on the
-  first launch with no click when the disk has room for it (otherwise Settings says how much room
-  it needs); a download cut short carries on at the next launch. With MOSS-TTS 1.5 the list shows
-  its three sizes instead, each with its room on disk and Download, Use and Delete: **Small
-  (plain 4-bit)**, made on this computer from the 16-bit file (or from an earlier 4-bit MOSS
-  file, with no download) with progress and Cancel. A 16-bit file already here is used with no
-  download, and one downloaded for Small is kept afterward, so Full precision is ready too
-  (Delete removes it); **Standard (8-bit)**; and **Full precision
-  (16-bit)**. MOSS picks its size by itself: Standard on a GPU with 14 GB of memory or more, Small
+- **Model**: **Engine Choice** picks Breeze-TTS-2 or MOSS-TTS-Local 1.5 (the MOSS choice is
+  grayed out in builds without the MOSS engine). MOSS-TTS-Local 1.5 is the family of a new
+  install, and its download starts on the first launch with no click when the disk has room for
+  it (otherwise Settings says how much room it needs); a download cut short carries on at the
+  next launch. MOSS-TTS 1.5 was removed in 0.4.0; see
+  [the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15). With MOSS the
+  list shows its three sizes instead, each with its room on disk and Download, Use and Delete:
+  **Small (plain 4-bit)**, made on this computer from the 8-bit file (or from a 16-bit one
+  already here) with progress and Cancel; **Standard (8-bit)**, downloaded as published; and
+  **Full precision (16-bit)**, made on this computer from the published full-precision weights.
+  MOSS picks its size by itself: Standard on a GPU with 11 GB of memory or more, Small
   otherwise, and downloads (or, for Small, makes) that size with no click; the help line above
   the sizes names the GPU's memory and the size picked. Until the picked size is here, a size
   already downloaded goes on speaking. **Download** on another size switches to it once it is
@@ -564,15 +1082,15 @@ card's title to open or close it:
   hand. Each time MOSS loads, it checks the
   memory free on the device at that moment: free GPU memory on any GPU (on a Mac, the smaller of
   that and the memory macOS has available), or free memory on the CPU. When the chosen size
-  needs more than is free (about 18.3 GB for Full precision, 11.6 GB for Standard, 7.6 GB for
+  needs more than is free (about 11.2 GB for Full precision, 7.9 GB for Standard, 6.3 GB for
   Small), it loads the largest smaller size that is downloaded and fits (the smallest one
-  downloaded when none fits), and the Engine line says so (it always names the size running, as in "MOSS-TTS 1.5 (4-bit)"), for example "using 4-bit due to
-  small available VRAM (9.0 GB free)", or RAM on the CPU. On a Mac it says "small available
-  memory (13.0 GB available in macOS)": the figure is what macOS had available before the
+  downloaded when none fits), and the Engine line says so (it always names the size running, as in "MOSS-TTS-Local 1.5 (4-bit)"), for example "using 4-bit due to
+  small available VRAM (7.0 GB free)", or RAM on the CPU. On a Mac it says "small available
+  memory (9.0 GB available in macOS)": the figure is what macOS had available before the
   model loaded, so it differs from GPU Free, which is Metal's own room for the app. The setting
   stays as it was, so the next load, with more memory free, uses the chosen size again. When
-  MOSS picks 4-bit by itself (on the CPU, or on a GPU under 14 GB), the Engine line says that
-  too: "using 4-bit: picked for the CPU". A download fetches the backbone and the shared codec file into the models folder's `moss`
+  MOSS picks 4-bit by itself (on the CPU, or on a GPU under 11 GB), the Engine line says that
+  too: "using 4-bit: picked for the CPU". A download fetches the backbone and the shared codec file into the models folder's `moss-local`
   folder, and carries on where it stopped. Both families play while they speak: MOSS sometimes opens a piece with room noise before
   the first word; the app drops it (up to 3.5 s) before playing or saving. MOSS hands
   out its sound from the first few frames on, and playback starts once enough has gathered that
@@ -595,7 +1113,9 @@ card's title to open or close it:
   - While speech is being made, the model choices in Settings are grayed, so a change cannot
     stop it; they come back when it is done.
   - A voice saved before this was recorded is taken to be of the family its codes belong to
-    (Breeze-TTS-2 or MOSS-TTS 1.5), and warns the same way when that family is not in use. Then **HQ8-bit**, then one list of the models Hugging Face has: the model in use, this
+    (Breeze-TTS-2 or MOSS-TTS 1.5), and warns the same way when that family is not in use; a
+    MOSS-TTS 1.5 voice moves to MOSS-TTS-Local as described under
+    [the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15). Then **HQ8-bit**, then one list of the models Hugging Face has: the model in use, this
   computer's default, then the rest most downloaded first: every Breeze-TTS-2 model on Hugging
   Face that the engines here can play (MLX folders tagged Breeze-TTS and MLX with the right files
   and a config built like Breeze-TTS-2's: the same layer counts, sizes, vocabularies and
@@ -607,17 +1127,20 @@ card's title to open or close it:
   the **HQ8-bit** switch is on, an "HQ8-bit · 6.3 GB · aiVoiceTools Gen" row comes first and the
   others move down one; each row's Use picks exactly that model. A file has one row: when
   Hugging Face has a newer revision of the file in use, its row says so and offers **Update**
-  (then **Use newer** once it is downloaded). Models the app makes itself (HQ8-bit, MOSS Small)
+  (then **Use newer** once it is downloaded). Models the app makes itself (HQ8-bit, MOSS Small and Full precision)
   show "aiVoiceTools Gen" as their source.
   **Use** stops whatever is running and loads the model, so only one engine is ever in memory; while
   it loads, Generate is grayed and the local API's speech answers 503. **HQ8-bit** applies to any
   HQ16-bit model on either engine. Full precision (16-bit) is the original quality; 8-bit is about half its size; 6-bit sits between 8-bit and 4-bit; 4-bit suits
   Macs with less memory. **Engine threads** and the **GPU** row show only while a GGUF model is in use.
-- **Local API**: on or off, the port (1024 to 65535), and a link to the web page while it listens.
-  It listens on 127.0.0.1 only; see [Local API for other apps](#local-api-for-other-apps). The
-  **API** tab shows each request as it happens; see [Seeing API use](#seeing-api-use).
+- **Call**: **Use my own port instead of UPnP** (off by default): Host listens on the **Call
+  port** below (1024 to 65535, UDP, default 47100) and does not ask the router to open a port.
+  Use it when that port is already forwarded on the router or open in a firewall. Off, Host picks
+  a new random port each time and asks the router to open it while hosting. The call port is
+  separate from the local API's port: it takes calls from any address, carries only call
+  traffic, and has no web page.
 - **License**: when the model license was accepted, and a link to it.
-- **About**: version, build and commit.
+- **About**: version, build and commit, and **Read the full guide online**, which opens this guide in your web browser.
 
 ## Speaking a text file
 
@@ -639,7 +1162,7 @@ The web page takes the same files through `/v1/page/subtitles/open` and `/v1/pag
 
 ## Saved files
 
-WAV files (24 kHz, mono, 16-bit) go to `~/Music/aiVoiceTools` unless you choose another folder in
+WAV files (mono, 24-bit; 24 kHz, or 48 kHz with MOSS-TTS-Local 1.5) go to `~/Music/aiVoiceTools` unless you choose another folder in
 Settings. **Open folder** shows them in Finder (File Explorer on Windows, the file manager on Linux). After a run that saved a file, **Reveal in Finder** (**Show in File Explorer** on Windows, **Show in folder** on Linux) shows it.
 
 Text and the local API save as `speech-<date>-<time>.wav`; subtitles take the .srt's name
@@ -647,23 +1170,27 @@ Text and the local API save as `speech-<date>-<time>.wav`; subtitles take the .s
 the name is taken, `-2`, `-3`, ... is added (`meeting-fit-2.wav`, with `meeting-fit-2.fit.txt`).
 Re-creating a `.voices.txt` keeps the old one and writes `<name>-2.voices.txt`.
 
+The window opens where it was when you last closed it, at the same size. If that place is no longer on a screen (a monitor unplugged), it opens in the middle of the screen.
+
 ## The web page
 
 While the Local API is on, the whole app is also a web page at <http://127.0.0.1:8765/> (or your
-port), in any browser on this computer. It has the same tabs and controls as the window, and they share
+port), in any browser on this computer. Open it from the link on the **API** tab: the link carries
+a key that is new each time the app starts, and the page's controls need it. The page keeps the key
+for its browser tab; a page opened by typing the address says it needs a key. It has the same tabs and controls as the window, and they share
 one set of settings: a change on either side shows on the other.
 
 - **Speak**: Text or Subtitles, the voice (Voice design or Saved voice, preset, description, seed
-  with Random and Keep), strictness, max length, speed and output. Play plays in the
+  with Random and Save), strictness, max length, speed and output. Play plays in the
   browser; Save writes the WAV to the Mac's save folder and offers it as a download. Subtitles and text files are
-  uploaded from the browser (up to 2 MB); the speakers table, cue list, Timing and Play after
-  generation work as in the window, and the `.voices.txt`, the WAV and its `.fit.txt` can be
+  uploaded from the browser (up to 2 MB); the speakers table, cue list, Timing and Output work as in
+  the window (the page always saves the file on the Mac so it can be downloaded), and the `.voices.txt`, the WAV and its `.fit.txt` can be
   downloaded.
-- **Voices** with Seed audition (only the start of a long clip is uploaded) and **Settings**
+- **Voices** with Find a voice by seed (only the start of a long clip is uploaded) and **Settings**
   (the save folder and port are shown; they are chosen in the window). Turning the local API off
   from the page asks first, since the page goes away with it.
 
-The page talks to the app only through JSON requests to the same address. It sends file
+The page talks to the app only through JSON requests to the same address, with its key. It sends file
 contents, never paths on the Mac, and can fetch only files in the app's own save and upload
 folders. Requests from other web pages are refused.
 
@@ -671,6 +1198,9 @@ folders. Requests from other web pages are refused.
 
 - Settings: `~/Library/Application Support/aiVoiceTools/settings.toml`
 - Models: `~/Library/Application Support/aiVoiceTools/models`
+- The local API's program key, while the Local API is on:
+  `~/Library/Application Support/aiVoiceTools/api-key.txt` (see
+  [Keys for the local API](#keys-for-the-local-api))
 
 To remove the app completely, delete it from Applications and delete the
 `~/Library/Application Support/aiVoiceTools` folder.
@@ -692,7 +1222,8 @@ An `.aivoice` file holds, in this order:
 4. The take codes: `codes_byte_count` bytes. Files exported since 0.2.72 have none (0 bytes).
    Older files carry the model's own encoded take here; another app should skip it.
 5. Each clip in turn, in the header's `clips` order, each exactly its `byte_count` bytes long: a
-   complete WAV file, mono, 24,000 Hz, 16-bit signed PCM.
+   complete WAV file, mono, 24,000 Hz, signed PCM: 24-bit in files exported since 0.3.21,
+   16-bit in older ones. The app reads both (and 32-bit float), so older files still open.
 
 The whole file is at most 64 MiB, and a clip at most 45 seconds.
 
@@ -703,7 +1234,7 @@ The header's fields:
 | `format` | number | The file format version, now `1`. A reader should refuse a higher number than it knows. |
 | `name` | text | The voice's name. |
 | `app_version` | text | The aiVoiceTools version that wrote it, for example `0.2.78`. |
-| `origin` | object | What made the clips: `family` (`"breeze"` or `"moss"`), `engine` (`"mlx"`, `"gguf"` or `"moss"`) and `weights` (the model file, or the MLX repository). For MOSS-TTS the weights name the size: `moss-tts-1.5.gguf` (16-bit), `moss-tts-1.5-q8_0.gguf` (8-bit) or `moss-tts-1.5-q4_k_m.gguf` (4-bit). |
+| `origin` | object | What made the clips: `family` (`"breeze"`, `"moss"` or `"moss-local"`), `engine` (`"mlx"`, `"gguf"`, `"moss"` or `"moss-local"`) and `weights` (the model file, or the MLX repository). For MOSS-TTS-Local 1.5, `family` and `engine` are `"moss-local"` and the weights name the size: `moss-tts-local-1.5-bf16.gguf` (16-bit), `moss-tts-local-1.5-q8_0.gguf` (8-bit) or `moss-tts-local-1.5-q4_k_m.gguf` (4-bit). Files made with MOSS-TTS 1.5 (removed in 0.4.0) say `"moss"` and name `moss-tts-1.5` files; they import on any engine from their clips. |
 | `seed` | number or null | The seed the voice was designed from, when it was. Shown only; an import does not use it. |
 | `designed` | object or null | For a voice exported while it was a designed voice: `instruction` (its description), `seed` and `strictness`. Shown only. |
 | `codes_byte_count` | number | The length of the take codes (part 4). |
@@ -806,12 +1337,17 @@ says why.
 
 ### Local API for other apps
 
-Turn on **Settings > Local API** to let other apps on this computer ask for speech. It listens on
+Turn on **Local API** at the top of the **API** tab to let other apps on this computer ask for
+speech; the port (1024 to 65535) is on the same card, with a link to the web page while it
+listens. It listens on
 `127.0.0.1` only, so only apps on this computer can reach it; web pages from elsewhere cannot use it.
 The port is 8765 by default; type another from 1024 to 65535 (it applies when you finish typing).
 The API starts once the voice model has loaded. While a model reloads it keeps listening and the
 web page keeps working; speech answers 503 until the new model is ready. A port another app holds
 shows the reason under the setting; turn the switch off and on, or type another port, to try again.
+
+The calls for speech, speech to text and Record (LiveChat) need no key. The web page's own calls
+need a key that is new each time the app starts; see [Keys for the local API](#keys-for-the-local-api).
 
 The full reference, with every call, `curl` and Python examples, setup on a headless Linux
 machine and the voice file formats, is the [aiVoiceTools API Manual](aiVoiceTools-API-Manual.md).
@@ -825,6 +1361,13 @@ Speech is made one request at a time, so two renders never share the GPU's memor
 comes while another is speaking (from the API, the web page or this window) waits in line and
 starts when the one before it ends; its answer begins then. Up to 4 requests are answered at once;
 a fifth gets 429 (busy) until one is done.
+
+Live transcription for an AI agent: it connects once and gets each phrase you say as soon as it
+is written down, while Record is on (see [Record stream](#record-stream-livechat)):
+
+```
+curl -sN "http://127.0.0.1:8765/v1/audio/live?follow=true"
+```
 
 Speech, as a WAV file:
 
@@ -846,20 +1389,23 @@ The JSON body:
 | `target_seconds` | Fixed length (MOSS-TTS only), 1 to 600: the speech fills this many seconds (see [Fixed length](#fixed-length-moss-tts)). With Breeze-TTS-2, or with a `speed` other than 1, the request is refused with 400. The answer's `X-Natural-Seconds` header gives the text's natural length, and `X-Length-Warning` says when the text is too long or too short for the time. `POST /v1/audio/length` with `input` and `target_seconds` answers the same without speaking. |
 | `speed` | 0.5 to 2.0; 1.0 when left out. |
 | `cfg_scale` | Strictness, 0 to 100; 1 turns it off; the app's when left out. Not used with a saved or designed voice or a clip. |
-| `response_format` | `pcm` (the default): raw 24 kHz mono 16-bit little-endian samples, streamed as they are made. `wav`: one WAV file. |
+| `response_format` | `pcm` (the default): raw 24 kHz mono little-endian samples, streamed as they are made (always 24 kHz, since raw samples carry no rate: MOSS-TTS-Local's 48 kHz sound is resampled as it streams). `wav`: one WAV file at the engine's rate (24 kHz, or 48 kHz with MOSS-TTS-Local 1.5). |
+| `sample_bits` | `24` (the default) or `16`: the size of each sample in a `pcm` answer. A `wav` answer and the files the app saves are always 24-bit. The `X-Sample-Bits` header says which was sent. |
 | `play` | `true` also plays the speech on this computer. |
-| `save` | `true` also saves a WAV in the save folder. |
+| `save` | `true` also saves a WAV in the save folder (and an MP3 copy next to it while **MP3 Also** is on). |
 | `whole` | `true` makes a `pcm` answer like a saved file, for a caller that does not play it as it comes: whole pieces, and the Noise Gate setting applies. |
+| `normalize` | `true` brings a `wav` answer and any saved file (and its MP3) to the same loudness (EBU R128, true peak at or under -1 dBTP), and gives a `pcm` stream a steady gain from the voice's learned loudness (within about 1 LU, see **Normalize speech**); `false` leaves them as made. When left out, **Normalize speech** (Settings > Sound) decides. |
+| `loudness` | The loudness to normalize to, in LUFS: -16 when left out, kept between -30 and -9 (for example `-14` for video). Sending it turns `normalize` on unless the request sets `normalize` to `false`. The `X-Normalized-Gain-dB` header says how much the `wav` answer was turned up or down. |
 | `program` | The one-word name of your program (1 to 32 letters, digits, `-` and `_`, such as `Reader` or `my_tool`), shown in the **API** tab instead of "app". Send it on every request. |
 | `language` | MOSS-TTS only: a language hint, one of `en`, `zh`, `ja`, `ko`, `de`, `fr`, `es`, `it`, `pt`, `ru`, or its English name (`German`); `auto` or empty means no hint. |
-| `audio_temperature`, `audio_top_p`, `audio_top_k`, `audio_repetition_penalty`, `text_temperature`, `text_top_p`, `text_top_k` | MOSS-TTS only: sampling, as under **Advanced Settings (Danger)** in [Settings](#settings). Temperatures 0 to 3, top-p 0.01 to 1, top-k 0 to 1024, repetition penalty 1 to 2. They may also be sent inside a `sampling` object; a field at the top level wins. |
+| `audio_temperature`, `audio_top_p`, `audio_top_k`, `audio_repetition_penalty`, `text_temperature`, `text_top_p`, `text_top_k` | MOSS-TTS only: sampling, as under **Advanced (Danger)** in [Settings](#settings). Temperatures 0 to 3, top-p 0.01 to 1, top-k 0 to 1024, repetition penalty 1 to 2. They may also be sent inside a `sampling` object; a field at the top level wins. |
 
-A sampling or language field left out takes the window's value while Advanced Settings (Danger)
+A sampling or language field left out takes the window's value while Advanced (Danger)
 is on, and the model's own value otherwise.
 
 A request without `voice` uses the Voice design fields, whatever Voice source says. Speech comes
 from the model in use (HQ8-bit included). A `wav` answer that does not `play` follows the Noise
-Gate setting; a `pcm` stream or `play` is made as it is heard, like Output: Both, and does not.
+Gate setting; a `pcm` stream is gated as it goes (see **Noise Gate** in [Settings](#settings)).
 `GET /v1/voices` lists the voices. Requests are answered one at a time, after any speech the
 window is making.
 
@@ -876,8 +1422,8 @@ reached the speech engine (a wait for speech ahead of it included). A `pcm` answ
 headers before the speech is made, so it has none of these. Either answer carries
 `X-Tuning-Warning` when an allowed value can spoil the take (an `audio_temperature` below 0.5).
 
-`keep_take` (the page's Seed audition uses it) with `"response_format": "wav"` keeps the take for
-Keep and answers with its id in the `X-Take-Id` header.
+`keep_take` (the page's Find a voice by seed uses it) with `"response_format": "wav"` keeps the take for
+Save and answers with its id in the `X-Take-Id` header.
 
 Errors answer with JSON `{"error": "..."}`: 400 for a bad body or an unknown voice, 403 for a
 caller from elsewhere, 415 when the body is not `application/json`, 429 when too many requests
@@ -895,7 +1441,7 @@ curl -s http://127.0.0.1:8765/v1/audio/transcriptions -F file=@talk.mp3 -F respo
 ```
 
 `POST /v1/audio/translations` takes the same form and writes the speech in English. Large v3 Turbo
-was not trained to translate, so a translation needs Large v3, Small or Base (409 otherwise).
+was not trained to translate, so a translation needs Large v3 Translate, Small or Base (409 otherwise).
 
 | Field | Meaning |
 | --- | --- |
@@ -908,6 +1454,8 @@ was not trained to translate, so a translation needs Large v3, Small or Base (40
 | `timestamp_granularities[]` | `word` turns on word timings. |
 | `word_timings` | `true` or `false`; when left out, on, as the Transcribe tab has it. Word timings make subtitles follow the speech more closely. |
 | `speakers` | `off` (the default, or `false`), `auto` (or `true`), or a count from 2 to 8, which turns on word timings: tells voices apart and tags subtitles `[voice1]`, `[voice2]` (`<v voice1>` in VTT); `verbose_json` gives each segment and word a `speaker` number, and on `auto`, `speaker_join_costs` (the last joins of voices as [whole cost, cost per frame], the one that left one voice first) for tuning. |
+| `normalize` | `true` or `false`; when left out, as **Normalize before transcribing** is set (off by default). Brings the audio to -16 LUFS (EBU R128) before it is written down. |
+| `cleanup` | `true` or `false`; when left out, as **Settings > General > Clean up transcripts** is set (on by default). Keeps a phrase said 3 or more times in a row once, takes out filler sounds (uh, um, hmm), keeps a doubled short word once and puts all-capital text in sentence case; word timings and subtitles follow the words left. `false` gives exactly what the model heard. |
 
 `GET /v1/stt/models` lists the models, whether each is downloaded, the one used when a request
 names none, the one loaded now and the language codes. A model must be downloaded first (on the
@@ -918,9 +1466,11 @@ are already waiting, 500 when the engine fails, 503 when speech to text is not a
 Transcripts are made one at a time, the window's and the API's in the order asked. The model loads on the first request (a few seconds) and stays
 loaded.
 
-#### Listening to LiveChat
+#### Listening to Record (LiveChat)
 
-While LiveChat is on (on the Transcribe tab), a program asks for the next thing you say with
+The app's **Record** button was called LiveChat before 0.3.5; the API keeps that name in its paths and messages (`/v1/listen`, `/v1/audio/live`, `/v1/page/live`), so programs written for it keep working.
+
+While Record is on (on the Transcribe tab), a program asks for the next thing you say with
 `GET /v1/listen`, naming itself in the `X-Program` header. The call waits until you finish a
 phrase and answers it; with no speech before `timeout` seconds (60 when left out, 3600 at
 most) it answers 204 with no body, and the program asks again:
@@ -937,8 +1487,8 @@ Each call answers one phrase. Phrases you say between calls wait in order, and t
 answers the oldest. The first program to call is on the call; another program gets 409 with
 `{"busy": true, "on_call": "MyBot", "since": "..."}` until the call ends. It ends with
 `POST /v1/listen/hangup` (same `X-Program`), after 30 seconds without a call, when **End call**
-is clicked, or when LiveChat is turned off. While a call lasts, speech with `"play": true` from
-any other program gets the same 409. 409 also means LiveChat is off; 400 means the program did
+is clicked, or when Record is turned off. While a call lasts, speech with `"play": true` from
+any other program gets the same 409. 409 also means Record is off; 400 means the program did
 not name itself.
 
 To answer quickly, the program on the call can send its reply one sentence at a time, each as
@@ -948,10 +1498,10 @@ play back to back without overlapping. For the program on the call, playback sta
 sound made instead of gathering a few seconds first (`"play_without_lead": false` turns that
 off; any other program can turn it on with `true`).
 
-#### LiveChat stream
+#### Record stream (LiveChat)
 
-An app can also listen to every finished phrase as Server-Sent Events, one per event (this does
-not join the call and takes nothing from it):
+An app, such as an AI agent, can get what you say the moment each phrase is written down, as
+Server-Sent Events, one per event (this does not join the call and takes nothing from it):
 
 ```
 curl -sN http://127.0.0.1:8765/v1/audio/live
@@ -961,27 +1511,63 @@ curl -sN http://127.0.0.1:8765/v1/audio/live
 data: {"type":"final","seq":1,"phrase":1,"text":"Hello, can you hear me?","start":3.42,"end":5.1}
 ```
 
-`start` and `end` are seconds from when LiveChat was turned on; `seq` counts the events. Add
+`start` and `end` are seconds from when Record was turned on; `seq` counts the events. Add
 `?partials=true` to also get `partial` events: the phrase being said, so far, sent again as it
 grows (as often as the model keeps up, at most once a second), with the same `phrase` number as
 the `final` that replaces it. Partial transcripts are made only while a listener asks for them.
-When LiveChat is turned off, a last event `{"type":"ended","reason":"..."}` ends the stream. A
-comment line (`: keep-alive`) goes out after 15 seconds without events. Two apps can listen at
-once (429 for a third); 409 means LiveChat is off. `GET /v1/audio/live/status` says whether it is
-on, the microphone, how many listen and the phrases so far (with `?microphones=true`, also the
-microphones there are).
+When Record is turned off, a last event `{"type":"ended","reason":"..."}` ends the stream. A
+comment line (`: keep-alive`) goes out after 5 seconds without events. The stream goes to one app
+at a time: the first to connect has it, and any other gets 409 ("The LiveChat stream is in use")
+until that app disconnects (its place frees within about 5 seconds). 409 also means Record is
+off.
+
+For an AI agent that should get what you say live, add `?follow=true`: it connects before
+Record is on and stays connected:
+
+```
+curl -sN "http://127.0.0.1:8765/v1/audio/live?follow=true"
+```
+
+The stream then starts with `{"type":"on",...}` or `{"type":"off",...}`, and instead of ending
+when Record is turned off it sends `off`, then `on` when it is turned on again, so an agent can
+stay connected all day and hear you whenever Record is on. Following never turns Record on;
+only you do, on the Transcribe tab or the web page. Only one program at a time gets the stream,
+and only programs on this computer can connect, while the local API is on. The API tab's **Mic is
+on** light and the listener count beside Record show when the microphone is heard and whether an
+app is listening.
+
+`GET /v1/audio/live/status` says whether Record is on, the microphone, how many listen and the
+phrases so far (with `?microphones=true`, also the microphones there are).
 
 #### Seeing API use
 
-While a request is being answered, a green line under the title says so: **API in use by another
-app** (or **by the web page**) and the endpoint, then **API used N s ago** for 10 seconds after.
-Otherwise it reads **API on, idle** while the Local API is on, and is hidden while it is off.
-Click it to open the **API** tab. A round light sits before the status line at the bottom: gray
-at rest, lit green while speech is being made, by **Generate** or through the Local API (another
-app or the web page). While speech is made through the Local API (another app's or the web
+![The API tab](docs/screenshots/api.png)
+
+Every light sits on the status line at the bottom of the window (and of the web page), on every
+tab. When the window is too narrow for all of it, the lights move to a second line.
+
+- **Record**: red while Record listens (click it to open the Transcribe tab).
+- **Mic**: green **Mic is on** while Record hears an input (any app listening through the API
+  hears it too); **Mic is off** otherwise.
+- **GPU**: green and **GPU in use** while the app makes speech or writes words down (Generate,
+  Record, the Transcribe tab, a clip's words on the Voices tab, call subtitles, the web page or
+  the API); **CPU in use** when that work runs on the CPU; otherwise **GPU idle**.
+- **API**: green while a request is being answered, with **API in use by another app** (or **by
+  the web page**) and the endpoint, then **API used N s ago** for 10 seconds after; otherwise
+  **API on, idle**, or **API off**. It is red whenever the API cannot do its work, with the reason
+  (hover for more): **API paused during call** while you host or join a call (speech and
+  transcription requests get 409 until the call ends), **API speech unavailable** while the voice
+  model is missing, downloading or failed to load (speech gets 503). Click it to open
+  the **API** tab. Turning on **Host**, or pressing **Call Remote**, while an API request is
+  making speech or writing words down shows **Finishing an API request first…**; the call opens
+  once that request ends, or after 30 seconds at most.
+
+The first light, before the status text, is green when ready, orange while speech is being
+made (by **Play** or through the Local API, from another app or the web page), yellow while the
+voice model loads, red when no speech can be made, and gray while the model downloads. While speech is made through the Local API (another app's or the web
 page's) and the window is not busy with its own or showing a problem, the window's status line
-reads **Generating API Speech (GPU busy)**, or **(CPU
-busy)** when speech runs on the CPU, and goes back to what it said before once that speech ends.
+reads **Generating API Speech (GPU in use)**, or **(CPU
+in use)** when speech runs on the CPU, and goes back to what it said before once that speech ends.
 
 The **API** tab lists each request as it happens, newest first: the time, who sent it (the
 program's own name when it gives one, else "app" or "web page"), the method and endpoint, the status (red for an error), the **Server time**
@@ -990,11 +1576,211 @@ program's own name when it gives one, else "app" or "web page"), the method and 
 answer), and the start of the text to speak. The page's own
 files and its background refreshes are not listed. Requests refused because they did not come
 from this computer show as 403. The last 200 requests are kept until the app
-quits; **Clear** empties the list. A **Local API** switch at the top of the tab turns the API on
-and off, the same as the one in **Settings**. The web page has the same line, tab and switch;
+quits; **Clear** empties the list. The **Local API** switch at the top of the tab turns the API on
+and off. The web page has the same line, tab and switch;
 turning the API off from the page asks first, because the page itself is served by the API. While
 the API is off (or the app is closed) the page says **API off, disconnected**, and it reconnects
 by itself once the API is turned on again in the window.
+
+### MCP server and ElevenLabs-compatible API
+
+While the Local API is on, the same port also answers two other kinds of programs. Both reach the
+app only from this computer (127.0.0.1), and both go through the regular calls above, so they
+follow the same rules: speech is refused with 409 during a call, and each request shows in the
+**API** tab (an MCP tool shows twice: once as `POST /mcp` and once as the call it made).
+
+**MCP server for agents.** Add `http://127.0.0.1:8765/mcp` to an agent as a Streamable HTTP MCP
+server (use your port if you changed it). For example, in Claude Code:
+
+```
+claude mcp add --transport http aivoicetools http://127.0.0.1:8765/mcp
+```
+
+The tools:
+
+| Tool | What it does | Fields (* = needed) |
+|------|--------------|---------------------|
+| `speak` | Speaks text and saves a WAV in the save folder; answers its path and length in seconds. Voice tags and pace and pause tags work. | `text`*, `voice`, `instruction`, `seed`, `speed` (0.5 to 2), `play`, `agent` |
+| `list_voices` | The voices `speak` can use, the app's defaults, and each agent's voice. | none |
+| `transcribe` | Writes down an audio file on this computer (WAV, MP3, FLAC, Ogg Vorbis), or translates it to English. | `path`*, `language`, `translate`, `format` (`text`, `json`, `verbose_json`, `srt`, `vtt`), `speakers`, `agent` |
+| `listen` | Waits for the next phrase Record hears and answers its text. One agent at a time is on the line. | `timeout` (1 to 3600 s, 60 by default), `agent` |
+| `design_voice` | Makes a voice from a description and seed and speaks a line in it (a WAV path). With no seed, a new random one each time, named in the answer. | `instruction`*, `seed`, `text`, `agent` |
+| `save_voice` | Keeps a voice: a description with its seed, or a clip on this computer with its exact transcript and a name. Needs the program key. | `instruction` + `seed`, or `clip_path` + `transcript` + `name`; `agent` |
+| `check_health` | The version, whether speech can be made now (and why not), whether a call has the GPU, and the save folder. | none |
+
+- **Audio comes back as a file path**, in the app's save folder, so an agent can open or send it.
+  A tool's answer has the text for the agent and the same facts as structured fields.
+- **Each agent can have its own voice.** The **MCP agents** card on the **API** tab lists each
+  agent seen since the app started, plus any added by name, with a voice to pick for each. When
+  `speak` names no `voice` (and no `instruction`), it uses that agent's voice; with none set, or
+  a voice since deleted, the app's own. An agent's name is the `agent` field, else the
+  `X-Program` header, else the client name it gave when it connected (letters, digits, `-` and
+  `_`; other characters become `_`).
+- **Keys as today:** every tool works without a key except `save_voice`, which needs the program
+  key in the `X-AVT-Key` header of the MCP connection (see
+  [Keys for the local API](#keys-for-the-local-api)). Without it the tool answers that it needs a
+  key.
+- **Errors:** a tool that fails answers its reason as text, marked as an error, so the agent can
+  read it and try again (for example a file that cannot be read, a voice that does not exist, or
+  "aiVoiceTools is on a call"). Protocol mistakes get JSON-RPC errors: -32700 not JSON, -32600 a
+  batch or not JSON-RPC 2.0, -32601 an unknown method, -32602 an unknown tool.
+
+**ElevenLabs-compatible API.** A program written for ElevenLabs' text-to-speech API can use the
+app instead: set its base URL to `http://127.0.0.1:8765/elevenlabs`. The calls:
+
+- `GET /elevenlabs/v1/voices` and `GET /elevenlabs/v1/voices/{voice_id}`: the voices. A voice's
+  `voice_id` is its name (a preset, a saved voice or `designed:<name>`); in an address, encode
+  spaces as `%20`.
+- `POST /elevenlabs/v1/text-to-speech/{voice_id}`: speaks `text` and answers the whole audio.
+- `POST /elevenlabs/v1/text-to-speech/{voice_id}/stream`: the same, sent while it is made with
+  `pcm_24000` (a `wav_24000` answer comes whole).
+- `GET /elevenlabs/v1/models`: one model, `aivoicetools` (whatever model the app has loaded).
+
+The audio is `wav_24000` (a WAV file, the default) or `pcm_24000` (raw 16-bit mono samples at
+24 kHz; this endpoint stays 16-bit, WAV included, since programs written for ElevenLabs expect it), chosen with `?output_format=`; other formats, such as MP3, are refused with 422.
+`voice_settings.speed` sets the speed, `seed` and `language_code` work as in the app's own
+speech call, and `model_id`, `stability`, `similarity_boost` and `style` are taken but not
+used. No key is needed (an `xi-api-key` header is ignored). Errors come as
+`{"detail": {"status": "...", "message": "..."}}`: 404 `voice_not_found`, 422 for a missing
+`text` or another format, and the app's own reasons otherwise.
+
+```
+curl -s -X POST "http://127.0.0.1:8765/elevenlabs/v1/text-to-speech/Calm%20narrator" \
+  -H 'Content-Type: application/json' -d '{"text": "Hello there."}' -o hello.wav
+```
+
+The [API Manual](aiVoiceTools-API-Manual.md) (section 15) has every tool and call with each field,
+examples, limits and errors.
+
+### Keys for the local API
+
+Since 0.3.12 the local API has two kinds of calls:
+
+- **Calls for other apps, with no key:** speech (`POST /v1/audio/speech`, `POST /v1/audio/length`,
+  `GET /v1/voices`), speech to text (`POST /v1/audio/transcriptions`, `/v1/audio/translations`,
+  `GET /v1/stt/models`), listening to Record (`GET /v1/listen`, `POST /v1/listen/hangup`,
+  `GET /v1/audio/live`, `GET /v1/audio/live/status`), the API's own description
+  (`/openapi.json`, `/docs`), the MCP server (`/mcp`; its `save_voice` tool needs the program
+  key) and the ElevenLabs-compatible calls (`/elevenlabs/v1/`).
+- **The web page's own calls, with a key:** every path under `/v1/app/`, `/v1/page/` and
+  `/v1/files/` (settings, models, saved voices, subtitles, the Call tab, Record on and off, saved
+  files, the request list). Without the key they answer 401 "This call needs a key".
+
+The app makes two new keys each time it starts:
+
+- **The page key** is only in the link to the web page on the **API** tab, after a `#` (a part of
+  an address the browser never sends to a server). Open the web page from that link; the page
+  keeps the key for its browser tab, so reloading works. A page opened by typing the address says
+  it needs a key. The page key can do everything the window can.
+- **The program key** is written to `api-key.txt` in the app's data folder while the Local API is
+  on, readable by your user only, and removed when the API turns off. It is in
+  `~/Library/Application Support/aiVoiceTools/api-key.txt` on a Mac,
+  `%APPDATA%\aiVoiceTools\data\api-key.txt` on Windows and
+  `~/.local/share/aivoicetools/api-key.txt` on Linux (all lowercase there, or under
+  `$XDG_DATA_HOME/aivoicetools` when that is set). A second copy started with `AIVOICETOOLS_HOME`
+  keeps it in `data/api-key.txt` inside that folder. Another app sends it as the `X-AVT-Key`
+  header; a file download may send it as `?key=` instead.
+
+The program key does everything the web page's calls do, except three things that only the window
+and its web page can do (403 with the program key):
+
+- press a **Call** tab button (Host, Join, Call Remote, Record, mute, rename, sound),
+- change a call setting (the call's name, microphone, speakers and own port),
+- turn **Record** on (turning it off works).
+
+With the program key, the call's address in `GET /v1/app/state` is empty (`null`), since it holds
+the call's token. So no other app can put your microphone on a call, host one, record it, hand
+out its token or start listening to your microphone.
+
+For example, reading the app's state from a script:
+
+```
+KEY=$(cat ~/.local/share/aivoicetools/api-key.txt)
+curl -s -H "X-AVT-Key: $KEY" http://127.0.0.1:8765/v1/app/state
+```
+
+The answer's `call.app_devices_installed` says whether aiVoiceTools Devices (the devices of App
+Input and Browser Input) is installed. On Linux it says whether PipeWire is there for the app to
+make them.
+
+The key changes each time the app starts, so read the file again after a restart.
+
+On a computer with no screen (the app running headless), there is no API tab to click. Open the
+web page with the program key instead, `http://127.0.0.1:8765/#key=<the contents of api-key.txt>`:
+it works, except the Call tab's buttons and turning Record on.
+
+### MOSS-TTS-Local 1.5 and the move from MOSS-TTS 1.5
+
+MOSS-TTS-Local 1.5 is the MOSS model in the app since 0.4.0, when it replaced MOSS-TTS 1.5. It
+has every feature MOSS-TTS 1.5 had. It speaks at 48 kHz (mono, like
+everything in the app), so played and saved speech is 48 kHz while it runs.
+
+- **Sizes.** It comes in three sizes, picked by video memory unless you pick one by hand:
+  **Standard (8-bit)** on a GPU with 11 GB or more (so a 12 GB card clones on the GPU too),
+  **Small (4-bit)** below that, and **Full precision (16-bit)** only by hand. It needs about
+  7.9 GB free for Standard, 6.3 GB for Small and 11.2 GB for Full precision, and loads a smaller
+  size downloaded when the chosen one does not fit.
+- **Downloads.** Its files go to the models folder's `moss-local` folder. The 8-bit backbone
+  (4.6 GB) and the codec file (4.5 GB, shared by every size) are downloaded as published. Small is
+  made on this computer from the 8-bit file. Full precision is made from the published
+  full-precision weights (a 9.1 GB download, deleted once the file is made).
+- **Voices.** Designed voices, clones, saved voices and voice runs all work. A voice saved with
+  it speaks on Breeze-TTS-2 as a clone of the clip kept beside it, and the reverse. Kept clips
+  stay at 24 kHz.
+- **Cloning** encodes the clip on the GPU when it has room for that step, otherwise on the CPU,
+  which takes longer before the first sound.
+- **The local API.** `"family": "moss-local"` in `POST /v1/app/settings` switches to it (`"moss"`
+  switches to it too); while it runs, `/v1/app/moss` downloads, picks and deletes its sizes. The
+  picked size downloads by itself, except in a [separate copy](#running-a-second-copy), where
+  Download (or `/v1/app/moss`) fetches it. WAV answers are 48 kHz; raw PCM answers and the
+  ElevenLabs-compatible calls stay at 24 kHz.
+
+What happened to MOSS-TTS 1.5 when you updated:
+
+- **Settings.** If MOSS-TTS 1.5 was your engine, the app now speaks with MOSS-TTS-Local and picks
+  its size by itself, then downloads it as on a new install.
+- **Saved voices.** A voice saved with MOSS-TTS 1.5 is saved again with MOSS-TTS-Local the first
+  time it plays, from the short clip the app kept beside it. This takes a few seconds, once. The
+  old file stays beside it as `<name>.breeze.moss15`, and its clip stays as it was. A voice with
+  no clip kept beside it (saved before 0.2.72 and never played on its own family since) cannot
+  be moved this way: it speaks from its seed, which is another voice. Import its `.aivoice`
+  export instead, if you have one.
+- **Exported voices.** Every `.aivoice` file holds clips of the voice reading the short and long
+  scripts, so a voice exported from MOSS-TTS 1.5 imports on MOSS-TTS-Local (or Breeze-TTS-2) and
+  is cloned from its clip.
+- **Model files.** The app no longer downloads or uses MOSS-TTS 1.5's files, and it does not
+  delete them. They stay in the models folder's `moss` folder until you delete that folder
+  yourself, which gives back up to about 35 GB.
+
+### Model speed on a Mac
+
+How fast each model speaks on a Mac Studio with an Apple M1 Max, on the GPU (Metal), measured
+with 0.4.28 on 2026-12-02. Each model read the same 48-word text in the preset voice "Calm
+narrator" with seed 1, three times in a fresh launch: the first run warms up, and the speed is the
+average of runs 2 and 3.
+
+| Model | Files on disk | Speed (x real time) | Warm-up run | Audio made | Peak memory | Launch to ready |
+|---|---|---|---|---|---|---|
+| MOSS-TTS-Local 4-bit (Q4_K_M) | 6.9 GB | 1.96x | 1.87x | 23.4 s | 5.6 GB | 2.1 s |
+| MOSS-TTS-Local 8-bit (Q8_0) | 9.1 GB | 1.89x | 2.15x | 16.6 s | 7.2 GB | 2.1 s |
+| MOSS-TTS-Local 16-bit (BF16) | 12.5 GB | 1.55x | 1.40x | 15.0 s | 10.0 GB | 3.1 s |
+| Breeze MLX 16-bit (HQ8 off) | 7.6 GB | 1.23x | 1.00x | 15.3 s | 9.2 GB | 7.2 s |
+| Breeze MLX HQ8-bit (the default) | 7.6 GB | 1.71x | 1.69x | 13.7 s | 8.3 GB | 2.1 s |
+| Breeze GGUF F16 (HQ8 off) | 6.3 GB | 1.02x | 0.82x | 17.0 s | 8.3 GB | 3.2 s |
+| Breeze GGUF F16 with HQ8 on | 6.3 GB | 1.11x | 1.11x | 17.3 s | 9.1 GB | 3.1 s |
+| Breeze GGUF 8-bit (Q8_0) | 3.6 GB | 1.00x | 0.85x | 13.4 s | 5.3 GB | 2.1 s |
+| Breeze GGUF 4-bit (Q4_K) | 2.5 GB | 1.21x | 1.04x | 16.3 s | 4.4 GB | 1.6 s |
+
+- **Speed** is seconds of audio made per second of waiting, times real time: 2.0x makes speech
+  twice as fast as it plays. Higher is faster.
+- **Peak memory** is the app's whole memory footprint (on Apple silicon it includes GPU memory).
+- **Launch to ready** is from starting the app until the model is loaded, with the files already
+  in the disk cache; the first load after the Mac restarts takes longer.
+- MOSS file sizes include the 4.5 GB extras file that every MOSS size needs.
+- The same seed reads a little differently at each size, so the audio lengths differ.
+- MOSS 4-bit and 8-bit are about level and faster than any Breeze model; MOSS 8-bit varies from
+  run to run (1.89x to 2.2x). On MLX, HQ8 is faster than 16-bit and uses about 0.9 GB less
+  memory; on GGUF F16 it helps little and uses more.
 
 ### GPU details and the log
 
@@ -1011,7 +1797,7 @@ by itself once the API is turned on again in the window.
   then runs on the CPU and says why. With Auto the result is remembered until the next version or
   model; a GPU chosen by name is checked on every start.
 - **The engine line:** it says where the engine runs, by the GPU's own name ("Apple GPU" on a
-  Mac, for example "MOSS-TTS 1.5 · AMD Radeon RX 9070 XT"), followed while it runs on a GPU by
+  Mac, for example "MOSS-TTS-Local 1.5 · AMD Radeon RX 9070 XT"), followed while it runs on a GPU by
   "GPU Free:" and the GPU's free memory (on a Mac, Metal's working set for the app less what the
   app's GPU buffers hold, so a bigger model shows less free), or "Breeze-TTS-2 · CPU only (no
   usable GPU found)". Only the open tab's model stays on the GPU: Speak and Voices keep the voice
@@ -1037,8 +1823,10 @@ for that PowerShell window); on a Mac:
 
 ## License
 
-aiVoiceTools is released under the MIT License with the Commons Clause License Condition v1.0 ([LICENSE](LICENSE)), copyright 2026 Take Two Partners, LLC. You may use, copy and share aiVoiceTools, but the Commons Clause does not let you sell it, or a product or service whose value comes mainly from it. This license applies from the release after 0.3.0. Version 0.3.0 and earlier releases keep the MIT License they shipped with. The voice model weights
-come under their own licenses, listed in Credits below.
+aiVoiceTools is licensed under MIT + Commons Clause (see `LICENSE`), with Take Two Partners, LLC
+as licensor and copyright holder. This applies from version 0.4.26; earlier releases keep the
+license they were published with. The voice model weights come under their own licenses, listed
+in Credits below.
 
 ## Credits
 
@@ -1050,20 +1838,35 @@ come under their own licenses, listed in Credits below.
   you download them, and the app shows the
   [license](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE) for you to accept
   first. Its audio tokenizer is based on Qwen3-TTS by the Alibaba Qwen Team (Apache License 2.0).
-- **Voice model:** [MOSS-TTS 1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5) by the
-  OpenMOSS team ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)), as GGUF files
-  converted by [ilintar](https://huggingface.co/ilintar/moss-tts-gguf) (Apache License 2.0). The
-  weights are not part of the app: you download them when you choose MOSS. The MOSS engine is our
-  own, written for aiVoiceTools in Rust on ggml after the published design.
+- **Voice model:** [MOSS-TTS-Local 1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5)
+  by the OpenMOSS team ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)), with
+  the 8-bit backbone and codec as GGUF files converted by
+  [ilintar](https://huggingface.co/ilintar/moss-tts-local-gguf) (Apache License 2.0). The weights
+  are not part of the app: you download them when you choose it. Its engine is our own, written
+  for aiVoiceTools in Rust on ggml after the published design.
 - **Inference engine:** [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) by
-  HoppouAI (Apache License 2.0), included with aiVoiceTools changes listed in
-  `crates/breeze-sys/VENDORED.md`; the GGUF weights come from
+  HoppouAI (Apache License 2.0), included with aiVoiceTools changes (see
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)); the GGUF weights come from
   [HoppouAI/Breeze-TTS-2.cpp](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp) on Hugging Face.
 - **Speech to text:** our own engine, written for aiVoiceTools in Rust on ggml after the
   published Whisper design (Radford et al., "Robust Speech Recognition via Large-Scale Weak
   Supervision", 2022). The weights are OpenAI's Whisper models (MIT), downloaded from
   [Hugging Face](https://huggingface.co/openai).
+- **Speech detection (Smart ends):** the [SAVA](https://github.com/inworld-ai/sava) speech and
+  end-of-turn model by Inworld AI ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0),
+  weights and code; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The weights are
+  downloaded from [Hugging Face](https://huggingface.co/inworld/sava) when first needed. The
+  engine is our own, written for aiVoiceTools in Rust from the published model card.
+- **Voice isolation (Clean voice):** the
+  [Voice Isolator](https://github.com/inworld-ai/voice-isolator) models by Inworld AI
+  ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), weights and code; see
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The weights are downloaded from
+  Hugging Face when first needed. The engine is our own, written for aiVoiceTools in Rust on
+  ggml, and its output matches the reference implementation's.
 - **Tensor library:** [ggml](https://github.com/ggml-org/ggml) (MIT).
+- **MP3 encoder (MP3 Also):** our own, written for aiVoiceTools in Rust from the published MPEG-1
+  Audio standard (ISO/IEC 11172-3, Layer III), using the standard's own Huffman code and
+  filter bank tables.
 - **MLX engine:** written for aiVoiceTools in Rust on [MLX](https://github.com/ml-explore/mlx) by
   Apple (MIT) through [mlx-rs](https://github.com/oxideai/mlx-rs) (MIT or Apache License 2.0);
   converted weights are the copies on Hugging Face tagged `breeze_tts` and `mlx`.

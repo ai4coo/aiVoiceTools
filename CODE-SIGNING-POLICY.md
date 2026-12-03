@@ -35,7 +35,16 @@ If the checksum does not match the one in `SHA256SUMS`, do not run the file.
 The builds hold aiVoiceTools and the open source software listed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and nothing else. They do not install other
 programs, browser extensions or services, and they do not change system settings beyond what an
-install normally does.
+install normally does, with these exceptions, all part of aiVoiceTools:
+
+- **Audio devices (Mac and Windows):** the app installs its own audio devices so other apps can
+  join a call: an audio plug-in (`aiVoiceToolsDevices.driver`) on the Mac, and an audio driver on
+  Windows, which the MSI offers as the option **App audio driver**. The app asks for your password
+  or administrator approval first. See [Calls](README.md#calls) for how to remove them.
+- **Windows Firewall:** the MSI adds a rule, "aiVoiceTools calls", so calls can reach the app.
+
+The Windows audio driver is not signed by Microsoft yet, so Windows loads it only on a computer in
+test mode; on other computers aiVoiceTools says so in Settings instead of installing it.
 
 ## Reporting a problem
 
