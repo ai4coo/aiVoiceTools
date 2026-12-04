@@ -3,7 +3,7 @@
 Turns text into natural speech on your computer with the Breeze-TTS-2 and MOSS-TTS-Local voice
 models, writes speech down as text, and hosts or joins voice calls. Everything runs on this
 computer: no account, no upload. Type or paste text, open a subtitle file, or let another app ask
-for speech, then play it at once, save it as a WAV file (and an MP3 with **MP3 Also**), or both.
+for speech, then play it at once, save it as a WAV or MP3 file (or both), or both play and save.
 
 Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit Windows, and on
 64-bit Linux (a .deb package for Debian and Ubuntu).
@@ -54,7 +54,7 @@ The big changes since 0.3.0:
   land at -16 LUFS like saved files, a request can ask for its own `loudness` (such as -14 for
   video), and the PCM stream gets a steady gain learned for each voice. Noise Gate, Compression and
   Normalize run in that order everywhere. See [Settings](#settings).
-- **Our own MP3 encoder.** MP3 Also uses an encoder written for the app; no outside MP3 library
+- **Our own MP3 encoder.** MP3 saving uses an encoder written for the app; no outside MP3 library
   is carried.
 
 - **48 kHz speech with MOSS-TTS-Local.** The MOSS-TTS-Local 1.5 engine speaks at 48 kHz (twice
@@ -73,7 +73,8 @@ The big changes since 0.3.0:
   - **Recording:** each person's own recording, a multitrack WAV with one channel per person, a
     mono mix, and subtitles for each person and for the whole call. Clean Audio and Normalize
     Loudness are there if you want them.
-- **MP3 Also:** every saved WAV also gets an MP3 copy of the same name.
+- **WAV or MP3:** save speech and recordings as WAV, MP3 or both; a call's mono mix is always
+  saved as both.
 - **Voice Isolator:** **Clean voice** takes background noise out of the microphone (Record) or a
   file before it is transcribed, and **Clean Audio** does the same for call recordings.
 - **Record:** live speech to text from the microphone, with **Smart ends** (it knows when you
@@ -125,9 +126,12 @@ the program itself) brings the open window to the front instead of starting a se
 
 ## First run: the voice model
 
-A new install speaks with MOSS-TTS-Local 1.5, a separate download. On the first launch its download
-starts with no click when the disk has room for it, at the size picked for this computer (see
-**Model** under Settings below); otherwise Settings says how much room it needs.
+A new install speaks with MOSS-TTS-Local 1.5, a separate download: 8-bit on a GPU with 11 GB of
+memory or more, 4-bit on a smaller one. On the first launch its download starts with no click when
+the disk has room for it (see **Model** under Settings below); otherwise Settings says how much room
+it needs. MOSS always runs on a GPU, so a computer with no GPU, or with one too small for even the
+4-bit model (under 6.5 GB of its own memory), starts with Breeze-TTS-2 instead. An install that
+already has settings keeps the family it speaks with; **Settings > Model > Engine Choice** switches it.
 
 The other family, [Breeze-TTS-2 by BreezeBlue](https://huggingface.co/BreezeBlue/Breeze-TTS-2),
 is also a separate download. Its weights come under their own license, the
@@ -195,7 +199,7 @@ until you open it. Each setting is in one place only.
 1. Choose **Text**, then type or paste.
 2. Pick a voice in the **Voice** card, a **Speed** (0.5x to 2x; the pitch stays the same) in
    **Delivery**, and what happens **After making it** in the **Output** card: **Play**, **Save**,
-   or **Both**. Turn on **MP3 Also**, just under it, to get an MP3 copy of every saved file too.
+   or **Both**. Pick **WAV**, **MP3** or **Both** in **Format**, just under it, for the saved files.
 3. Click **Play** (it reads **Save** or **Play + Save** to match) in the bottom bar. **Stop**
    ends it at once.
 
@@ -678,7 +682,9 @@ input, output, voice and switches. Other apps cannot turn Record on; only the wi
   recording in an `.srt` file of the same name, written as each phrase is heard. The subtitles'
   times match the recording, so the pair opens together in a video editor or a player. While the
   app is speaking (and Record is not listening), the recording holds silence, so the times stay
-  right.
+  right. **Format** under it picks **WAV**, **MP3** or **Both** (WAV to start): the recording is
+  written as a WAV while Record is on, and with MP3 or Both an MP3 of the same name (mono,
+  128 kbit/s) is made when Record is turned off; with MP3 the WAV is then removed.
 - **Speak** says each phrase aloud as soon as it is written down, in the saved voice chosen
   beside it (voices you saved on the Voices tab). A whole phrase at a time sounds natural;
   phrases are spoken one after another, in order, and the next one is made while one plays.
@@ -741,8 +747,8 @@ host; you can still join other people's calls. If the router reports a private a
 that differs from what the Internet sees, another router (often the provider's modem) may sit
 in front of it: the tab notes this, and if callers from outside get no answer, forward the UDP
 port on that one too, or turn on its bridge or passthrough mode. If the router has UPnP, PCP and
-NAT-PMP turned off, forward a port on the router yourself and turn on **Use my own port instead
-of UPnP** in Settings.
+NAT-PMP turned off, forward a port on the router yourself and turn on **Use my own port** in
+Settings with that port.
 
 On Windows, the setup program adds a Windows Firewall rule ("aiVoiceTools calls") that lets
 aiVoiceTools receive calls on any port. A copy run from the zip has no such rule: the Host a call card
@@ -824,7 +830,7 @@ aivoicetools-devices-setup.exe remove aivoicetools_devices.inf
 **Joining a call**
 
 Type **Your name**, turn on **Join** in **Join a call**, paste the address the host sent into
-**Host address** and press **Call Remote**. If nothing answers within 8 seconds, the status line
+**Host address** and press **Call Remote**. If nothing answers within 15 seconds, the status line
 says so, with what to check. Turning **Join** off leaves the call. Host is off while you are in someone else's call.
 
 **Sessions**
@@ -845,7 +851,10 @@ session's live level: your own microphone on your row, each voice as heard here 
 
 Each session also has a **Volume** slider (-24 to +12 dB, 0 dB to start) to turn that person up
 or down so everyone is about as loud, a **Noise Gate** slider (-50 to -20 dB, -30 dB to start),
-which fades out sound quieter than its level, and a **Compression** switch (2:1, never over
+which fades out sound quieter than its level, never above the voice itself: the gate measures
+each input's noise floor and speech level as it goes, and for a quiet microphone (such as a
+low line input) it opens 12 dB under that speech instead, though never closer than 6 dB to the
+noise floor, so the level chosen can never take out the speech, and a **Compression** switch (2:1, never over
 -3 dB), the last two the same as for speech made in the app. Only the host's computer sets them, for every session
 including its own; a remote sees its own. The host's computer remembers them by name: when a
 name it has set them for is in the call again (App Input and Browser Input included), it gets the same
@@ -857,7 +866,8 @@ each voice in the multitrack WAV (below); the single recordings keep the microph
 Host and Call Remote start a call that is not recorded, so everyone can talk first. When
 everyone is ready, the host presses **Record** at the bottom of the Call tab; it turns into
 **Stop**, and the others see "Recording". Each computer records its own microphone as it comes
-in (48 kHz, 24-bit mono WAV), silent while muted; someone who joins during
+in (48 kHz, 24-bit mono WAV), silent while muted, straight to `<time>-<name>-backup.wav`, which
+is never changed afterwards for any reason; someone who joins during
 the recording is recorded from then on. The host's computer also keeps a copy of each guest as
 heard in the call ("call copy"), in case a guest's own recording never arrives; it stays after
 the guest's own recording is in, to compare or delete by hand. Each recording's files go in a
@@ -874,22 +884,38 @@ guest until the host has its recording, and for the host (with Host off) until e
 recording is saved. A guest whose recording could not be sent after five tries may hang up; its
 own copy stays in its recording folder.
 
+On the host, a **Finishing** row under the Host switch shows what happens after Stop: whose
+recording it is waiting for, then each step on the recordings (Clean Audio, Normalize Loudness,
+the multitrack and mono files, and the subtitles), with a bar and about how long is left. The status
+bar shows the same. The time left is learned from each recording this computer finishes.
+
 Once every recording is in, the recording's folder on the host has (`<time>` is when the
 recording started):
 
-- `<time>-<name>.wav` for each session: its microphone as recorded, with no Volume, Noise Gate
-  or Compression (only the High-pass filter, when it is on in Settings);
+- `<time>-<name>-backup.wav` for each session (the host, every guest, App Input and Browser
+  Input): its microphone as recorded, with no Volume, Noise Gate or Compression (only the
+  High-pass filter, when it is on in Settings). It is written once and never changed: every
+  other file below is made from it;
+- `<time>-<name>.wav` for each session: the finished voice. It starts as a copy of its backup (a
+  file of its own, never read-only even when the backup is), then Clean Audio (when on), that
+  session's Noise Gate and Compression as they were during the recording, and Normalize Loudness
+  (when on) are applied to it, in that order;
 - `<time>-multi.wav`: every voice in one file, one mono channel each (the host first, then the
-  guests in the order they joined), lined up in time, 48 kHz 24-bit, each channel named after
-  its session (in an iXML chunk, which most audio editors read). Each channel goes through that
-  session's Noise Gate, Compression and Volume as they were during the recording, following each change
-  the host made;
+  guests in the order they joined, then App Input and Browser Input), lined up in time, 48 kHz 24-bit, each channel named after
+  its session (in an iXML chunk, which most audio editors read). Each channel is that
+  session's `<time>-<name>.wav` (already gated and compressed) with its Volume as it was during
+  the recording, following each change the host made; the Noise Gate never takes out speech (see
+  below);
 - `<time>-<name>.srt` for each session: what that person said, from speech to text (the model
-  chosen on the Transcribe tab), timed to their own recording;
+  chosen on the Transcribe tab), timed to their own recording; a line with no speech under it
+  (something the model made up out of silence, such as "Thank you.") is left out;
 - `<time>-multi.srt`: everyone's subtitles together in time order, each line starting with the
   person's name in brackets, timed to the multitrack WAV;
 - `<time>-mono.wav`, with **Merged Mono** on: the multitrack WAV mixed down to one mono WAV,
-  turned down as a whole if needed so it never clips.
+  turned down as a whole if needed so it never clips; with Normalize Loudness on, the mix is
+  then brought to -16 LUFS too;
+- `<time>-mono.mp3`, always made beside the mono WAV: the same mix as an MP3 (mono, 128 kbit/s,
+  the app's own encoder).
 
 The switches in the **Host a call** card on the Call tab, under the addresses (shown while Host is
 on), choose what is made. **Multi Master** (on to start) makes the
@@ -897,21 +923,28 @@ multitrack WAV and the combined subtitles; with it off, only each person's own W
 are kept. **Merged Mono** makes the mono mix and shows only while Multi Master is on.
 **Clean Audio** (off to start) runs each person's recording, the host's own included, through
 the Voice Isolator once every recording is in, before anything else is made from it: background
-noise, music and echo are removed and the voice is kept. The cleaned recording replaces the one
-as recorded, so the multitrack WAV, the mono mix and the subtitles are all made from clean
+noise, music and echo are removed and the voice is kept. It works on each `<time>-<name>.wav`, never on the backup, so the multitrack WAV, the mono mix and the subtitles are all made from clean
 voices. It uses the GPU (the CPU without one), and the model (256 MB) is downloaded into the
 models folder the first time. A recording that cannot be cleaned is kept as recorded, and the
-Call tab says why. The recordings of App Input and Browser Input are never cleaned, since they are
+Call tab says why. Cleaning only ever takes out noise: a quiet recording (a low line input) is
+brought up for the cleaner and back down after, and when the cleaned recording would have lost
+more than a fifth of its speech (or the GPU gave back numbers that are not sound), it is cleaned
+again on the CPU, and the rest of the take with it; only if the CPU cannot clean it either is it
+kept as recorded. The recordings of App Input and Browser Input are never cleaned, since they are
 often music or other sound the cleaner would remove.
 **Normalize Loudness** (off to start, under Clean Audio) then brings each person's recording to
 the same loudness: it is measured the EBU R128 way (ITU-R BS.1770) and its level changed so it
-lands at -16 LUFS, with its true peak kept at or under -1 dBTP. A recording with sharp peaks may
-land a little quieter, because only the whole level is changed. It runs after Clean Audio and
+lands at -16 LUFS, with its true peak kept at or under -1 dBTP by a look-ahead limiter, so a
+recording with sharp peaks still reaches the target. It runs after Clean Audio and
 before the multitrack WAV, the mono mix and the subtitles are made, so they all use the evened
 recordings, and each person's Noise Gate level moves with their recording, so it still sits as
 far under the voice. A very quiet recording (someone who stayed muted) is turned up by at most
-24 dB, so room noise does not become as loud as speech. Only the uploaded high-quality files are
-changed, never the live call. A recording with no sound in it is left as it is.
+24 dB, so room noise does not become as loud as speech. Only each `<time>-<name>.wav` (and the mono mix) is changed, never a backup and never the live call. A recording with no sound in it is left as it is.
+The steps after the call (the copies, Clean Audio, the Noise Gate and Compression, Normalize
+Loudness, the multitrack and the mono mix) write to `aivoicetools.log` in the app's data folder
+(on Windows `%APPDATA%\aiVoiceTools\data\aivoicetools.log`), in lines starting with `call:`:
+any step that fails always, and with Settings > **Debug log** on, each step's result, time and
+levels too.
 
 The subtitles are made after Hang up opens, so the call can end while they are being made; the
 Call tab says when they are saved. Without a speech-to-text model downloaded, the WAVs are saved
@@ -958,6 +991,21 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   The row says how many entries were loaded and which lines could not be read. While the
   dictionary is in use (switch on, at least one entry), a green **Dictionary** light shows at
   the bottom of the window and the web page; hover it for the entry count and the file.
+- **Debug log** (off by default, under the Pronunciation dictionary): writes a detailed line for
+  everything the app does, on every tab and in every mode, to `aivoicetools.log`: speech made
+  in Speak and through the local API (length, settings, how long it took and how fast), voices
+  saved, the voice model loading and on which device, each transcript and Record turning on and
+  off, every local API request with its answer and time, and on a call each request, the wait
+  for each guest's upload, and every step after the call (Clean Audio on the GPU or the CPU,
+  Normalize Loudness with each recording's gain, the multitrack and mono mix, subtitles) with
+  each recording's level and how long each step took. **Open File** opens the log in your text
+  editor. Problems, errors and crashes are always written to the log, with the switch on or
+  off. The text you speak or transcribe and API keys are never written, and folders are left
+  out of file names. The log is in the app's data folder (on a Mac
+  `~/Library/Application Support/aiVoiceTools/aivoicetools.log`, on Windows
+  `%APPDATA%\aiVoiceTools\data\aivoicetools.log`, on Linux
+  `~/.local/share/aiVoiceTools/aivoicetools.log`). At 5 MB it becomes `aivoicetools.1.log`
+  and a new log starts, so the two together stay near 10 MB.
 - **Engine**: the engine threads, the CPU threads for the vocoder (**All**, the default, uses every performance core; or
   choose 1 to that many; choosing reloads the model). **GPU**: the models always run on the best
   GPU (a dedicated card first, then the one with the most memory). They run on the CPU only when
@@ -1018,28 +1066,34 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
     speech inside it as it is. Compression works word by word inside every piece as well. It
     runs after the leveling, so with both on, pieces match first and the compressor then
     narrows what is left.
-- **MP3 Also** (on the Speak tab in the **Output** card, under **After making it**, off by
-  default; hidden while Output is **Play**): once a WAV is saved (Speak, subtitles, the web page,
-  and the local API with `save`), an MP3 copy with the same name is written next to it
-  (`speech-....wav` and `speech-....mp3`). The MP3 is mono, 128 kbit/s; a 32, 44.1 or 48 kHz WAV keeps its
+- **Format** (on the Speak tab in the **Output** card, under **After making it**: **WAV**,
+  **MP3** or **Both**, WAV to start; hidden while Output is **Play**; it replaces MP3 Also, and
+  MP3 Also on becomes Both): speech saved from the window (Speak, subtitles) is a WAV, an MP3, or
+  both with the same name (`speech-....wav` and `speech-....mp3`). With **MP3** the WAV is made
+  first and removed once its MP3 is there (it stays if the MP3 cannot be made). The web page and
+  the local API with `save` always keep the WAV (the API names it in `X-Saved-As`) and add the
+  MP3 with MP3 or Both. The MP3 is mono, 128 kbit/s; a 32, 44.1 or 48 kHz WAV keeps its
   rate and 24 kHz speech is made at 48 kHz (an exact doubling that keeps every sample); the WAV itself stays 24-bit and is not changed. With **Normalize speech** on, the
   MP3 is made from the normalized WAV. An MP3 that is already there is never replaced, and the
-  app needs no other program to make MP3s: the encoder is the app's own. While Output is **Play** no MP3 copies are made at
+  app needs no other program to make MP3s: the encoder is the app's own. While Output is **Play** no MP3s are made at
   all, not even for the web page or the local API.
 - **Normalize speech** (last in Sound, below Compression, off by default; called Normalize saved
   files before 0.5.0): each saved WAV (Speak, subtitles, the web page, and the local API with
   `save`) and each WAV the local API answers with is measured the EBU R128 way and its level
-  changed so it lands at -16 LUFS, with its true peak kept at or under -1 dBTP. Speech with sharp
-  peaks may land a little quieter, and very quiet speech is turned up by at most 24 dB; a file
+  changed so it lands at -16 LUFS (within about 0.2 LU). The level is raised to the target first;
+  then a look-ahead true-peak limiter (about 2 ms ahead, letting go over 80 ms) holds the peaks at
+  or under -1 dBTP, and what it takes off is measured and made up. Very quiet speech is turned up
+  by at most 24 dB; a file
   with no sound in it is left as it is. It runs last, after Noise Gate and Compression.
   - **The local API's PCM stream** cannot be measured before it is sent, so it gets one steady
     gain from the voice's loudness, learned from that voice's earlier streams (kept in
     `stream-loudness.json` in the voices folder, by voice and Compression setting). A voice with
-    no loudness learned yet starts from about -24 LUFS and the gain rides slowly toward the
-    target from the last 3 s of speech, never faster than 1 dB a second and never in pauses. A
-    peak limiter after the gain keeps every sample at or under -1.5 dBFS (about -1 dBTP). It
-    lands within about 1 LU of the target once the voice is known, a little more while the ride
-    settles.
+    no loudness learned yet starts from about -24 LUFS and the gain rides toward the target
+    from the last 3 s of speech: up to 5 dB a second over the first 3 s of speech, then never
+    faster than 1 dB a second, and never in pauses. A peak limiter after the gain keeps every
+    sample at or under -1.5 dBFS (about -1 dBTP). Once the voice is known it lands within about
+    1 LU of the target (tested: -16.0); a voice's very first short stream can be off by about
+    2 LU while the ride settles.
   - Speech the window plays while it is made is not changed. A request can turn it on or off for
     itself and pick its own loudness with `normalize` and `loudness`.
 - **Advanced (Danger)** (off by default): a switch that shows extra
@@ -1061,7 +1115,7 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   - Breeze-TTS-2 does not use these values.
 - **Model**: **Engine Choice** picks Breeze-TTS-2 or MOSS-TTS-Local 1.5 (the MOSS choice is
   grayed out in builds without the MOSS engine). MOSS-TTS-Local 1.5 is the family of a new
-  install, and its download starts on the first launch with no click when the disk has room for
+  install (Breeze-TTS-2 on a computer with no GPU, or one too small for MOSS's 4-bit model), and its download starts on the first launch with no click when the disk has room for
   it (otherwise Settings says how much room it needs); a download cut short carries on at the
   next launch. MOSS-TTS 1.5 was removed in 0.4.0; see
   [the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15). With MOSS the
@@ -1133,10 +1187,12 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   it loads, Generate is grayed and the local API's speech answers 503. **HQ8-bit** applies to any
   HQ16-bit model on either engine. Full precision (16-bit) is the original quality; 8-bit is about half its size; 6-bit sits between 8-bit and 4-bit; 4-bit suits
   Macs with less memory. **Engine threads** and the **GPU** row show only while a GGUF model is in use.
-- **Call**: **Use my own port instead of UPnP** (off by default): Host listens on the **Call
-  port** below (1024 to 65535, UDP, default 47100) and does not ask the router to open a port.
-  Use it when that port is already forwarded on the router or open in a firewall. Off, Host picks
-  a new random port each time and asks the router to open it while hosting. The call port is
+- **Call**: **Use my own port** (off by default): Host always listens on the **Call port** below
+  (1024 to 65535, UDP, default 47100) and asks the router (UPnP, then PCP, then NAT-PMP) to open
+  that exact port while hosting. If the router can't, the port is still given out as it is, so a
+  forwarding rule you set up for it on the router works. Off, Host picks a new random port each
+  time and asks the router to open it while hosting; if another computer already holds that
+  outside port, the router picks a free one and the address shown uses it. The call port is
   separate from the local API's port: it takes calls from any address, carries only call
   traffic, and has no web page.
 - **License**: when the model license was accepted, and a link to it.
@@ -1392,7 +1448,7 @@ The JSON body:
 | `response_format` | `pcm` (the default): raw 24 kHz mono little-endian samples, streamed as they are made (always 24 kHz, since raw samples carry no rate: MOSS-TTS-Local's 48 kHz sound is resampled as it streams). `wav`: one WAV file at the engine's rate (24 kHz, or 48 kHz with MOSS-TTS-Local 1.5). |
 | `sample_bits` | `24` (the default) or `16`: the size of each sample in a `pcm` answer. A `wav` answer and the files the app saves are always 24-bit. The `X-Sample-Bits` header says which was sent. |
 | `play` | `true` also plays the speech on this computer. |
-| `save` | `true` also saves a WAV in the save folder (and an MP3 copy next to it while **MP3 Also** is on). |
+| `save` | `true` also saves a WAV in the save folder (and an MP3 copy next to it while **Format** is MP3 or Both). |
 | `whole` | `true` makes a `pcm` answer like a saved file, for a caller that does not play it as it comes: whole pieces, and the Noise Gate setting applies. |
 | `normalize` | `true` brings a `wav` answer and any saved file (and its MP3) to the same loudness (EBU R128, true peak at or under -1 dBTP), and gives a `pcm` stream a steady gain from the voice's learned loudness (within about 1 LU, see **Normalize speech**); `false` leaves them as made. When left out, **Normalize speech** (Settings > Sound) decides. |
 | `loudness` | The loudness to normalize to, in LUFS: -16 when left out, kept between -30 and -9 (for example `-14` for video). Sending it turns `normalize` on unless the request sets `normalize` to `false`. The `X-Normalized-Gain-dB` header says how much the `wav` answer was turned up or down. |
@@ -1754,8 +1810,9 @@ What happened to MOSS-TTS 1.5 when you updated:
 
 ### Model speed on a Mac
 
-How fast each model speaks on a Mac Studio with an Apple M1 Max, on the GPU (Metal), measured
-with 0.4.28 on 2026-12-02. Each model read the same 48-word text in the preset voice "Calm
+How fast each model speaks on an **M1 Max Mac Studio**, on the GPU (Metal), measured with 0.4.28
+on 2026-12-02. Take it as a baseline: the M1 Max is the oldest Mac Studio chip, so any newer Mac
+Studio (M1 Ultra, M2, M3 or M4 Max and Ultra) should be faster. Each model read the same 48-word text in the preset voice "Calm
 narrator" with seed 1, three times in a fresh launch: the first run warms up, and the speed is the
 average of runs 2 and 3.
 
@@ -1765,7 +1822,7 @@ average of runs 2 and 3.
 | MOSS-TTS-Local 8-bit (Q8_0) | 9.1 GB | 1.89x | 2.15x | 16.6 s | 7.2 GB | 2.1 s |
 | MOSS-TTS-Local 16-bit (BF16) | 12.5 GB | 1.55x | 1.40x | 15.0 s | 10.0 GB | 3.1 s |
 | Breeze MLX 16-bit (HQ8 off) | 7.6 GB | 1.23x | 1.00x | 15.3 s | 9.2 GB | 7.2 s |
-| Breeze MLX HQ8-bit (the default) | 7.6 GB | 1.71x | 1.69x | 13.7 s | 8.3 GB | 2.1 s |
+| Breeze MLX HQ8-bit (Breeze's default) | 7.6 GB | 1.71x | 1.69x | 13.7 s | 8.3 GB | 2.1 s |
 | Breeze GGUF F16 (HQ8 off) | 6.3 GB | 1.02x | 0.82x | 17.0 s | 8.3 GB | 3.2 s |
 | Breeze GGUF F16 with HQ8 on | 6.3 GB | 1.11x | 1.11x | 17.3 s | 9.1 GB | 3.1 s |
 | Breeze GGUF 8-bit (Q8_0) | 3.6 GB | 1.00x | 0.85x | 13.4 s | 5.3 GB | 2.1 s |
@@ -1807,6 +1864,8 @@ average of runs 2 and 3.
 - **The log:** the GPU check (with how long it took), any reason for using the CPU, how long the
   window took to first draw and any frame that held the window up are written to
   `aivoicetools.log` in the app's data folder (on Windows `%APPDATA%\aiVoiceTools\data`).
+  Each line starts with the local date and time. Settings > **Debug log** adds a line for
+  everything else the app does (see [Settings](#settings)).
 
 ### Running a second copy
 
