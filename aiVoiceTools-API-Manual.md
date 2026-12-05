@@ -819,9 +819,9 @@ Values for the settings most worth changing:
 | `gpu`             | With `device` `gpu`, the GPU by its name; `null` takes the best one. Reloads the model.           |
 | `engine_threads`  | A number of CPU threads, or `null` for all. Reloads the model.                                   |
 | `hq8`             | `true` or `false` (HQ8-bit for HQ16-bit models). Reloads the model.                              |
-| `noise_gate`      | `true` or `false`: smooths the quiet between words in saved speech and WAV answers.              |
-| `compression`     | `true` or `false`: a gentle compressor (2:1, ceiling -3 dBFS) evens out loud and soft parts.     |
-| `high_pass`       | `true` or `false` (on by default): the High-pass filter takes the rumble under `high_pass_hz` out of the microphone, for Record and calls (Settings > Sound). |
+| `noise_gate`      | `true` or `false`: smooths the quiet between words in saved speech and WAV answers; never used on calls. |
+| `compression`     | `true` or `false`: a gentle compressor (2:1, ceiling -3 dBFS) evens out loud and soft parts of made speech; never used on calls. |
+| `high_pass`       | `true` or `false` (on by default): the High-pass filter takes the rumble under `high_pass_hz` out of every microphone: Record, and every seat of a call, where the host's setting is used for every guest (Settings > Sound). |
 | `high_pass_hz`    | The High-pass filter's frequency in Hz, 20 to 300 (60 by default).                               |
 | `advanced_settings` | `true` or `false`: the Advanced (Danger) switch in Settings. While it is on, the window, the page and API requests use `speech_tuning`. |
 | `speech_tuning`   | An object with any of the sampling fields and `language` from 4.1, for example `{"audio_temperature": 1.4, "language": "de"}`; `{}` goes back to the model's values. A value out of range is refused with its field named. |

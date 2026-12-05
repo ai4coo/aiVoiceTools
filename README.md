@@ -55,7 +55,8 @@ The big changes since 0.3.0:
   video), and the PCM stream gets a steady gain learned for each voice. Noise Gate, Compression and
   Normalize run in that order everywhere. See [Settings](#settings).
 - **Our own MP3 encoder.** MP3 saving uses an encoder written for the app; no outside MP3 library
-  is carried.
+  is carried. Speak and Transcribe have a WAV, MP3 or Both **Format** row; a call saves
+  `<time>-mono.mp3` beside the mono WAV whenever **Merged Mono** is on.
 
 - **48 kHz speech with MOSS-TTS-Local.** The MOSS-TTS-Local 1.5 engine speaks at 48 kHz (twice
   the 24 kHz of before), with voice clones encoded on the GPU when there is room. It is now the only
@@ -98,7 +99,8 @@ Right-click (or Control-click) the app in Applications, choose **Open**, then **
 Later launches open normally.
 
 **Windows:** run `aiVoiceTools-Setup-<version>-vulkan-win-x64.msi` (any recent graphics card) or
-`aiVoiceTools-Setup-<version>-cuda-win-x64.msi` (an NVIDIA graphics card) and approve the
+`aiVoiceTools-Setup-<version>-cuda-win-x64.msi` (an NVIDIA graphics card; it needs the NVIDIA
+driver installed and does not start without it) and approve the
 administrator prompt. It installs for all users and adds Start menu and desktop shortcuts and the
 firewall rule calls need. A zip of the same build runs without installing.
 
@@ -837,10 +839,11 @@ says so, with what to check. Turning **Join** off leaves the call. Host is off w
 
 The sessions list shows who is in the call (greyed out when not connected). The host's computer
 sees everyone and can rename and mute anyone; a remote sees only its own session and can rename
-and mute only itself. The names show in full, up to 40 characters. A muted session is heard by no one; a session the host muted stays
-muted until the host opens it again. Everyone who joins the host's call (remote callers, App
-Input, Browser Input and the Local guest) starts muted: the host turns each one's **Mute** off once they are
-ready. The host's own row starts open. The **Status** light beside each name shows
+and mute only itself. The names show in full, up to 40 characters. A muted session is heard by no one. Each session has
+one **Mute**, linked between the host and that session: either side can turn it on or off, the
+last change wins, and both see the same. Everyone who joins the host's call (remote callers, App
+Input, Browser Input and the Local guest) starts muted: the host, or the guest itself, turns
+**Mute** off once they are ready. The host's own row starts open. The **Status** light beside each name shows
 the share of its sound packets lost in the last minute: green under 4%, yellow from 4% to 15%, red
 over 15%, and red at once after a second with no sound at all. Hovering over it shows
 the numbers: packets lost, the round trip to the host, jitter (how unevenly packets arrive)
@@ -914,8 +917,9 @@ recording started):
 - `<time>-mono.wav`, with **Merged Mono** on: the multitrack WAV mixed down to one mono WAV,
   turned down as a whole if needed so it never clips; with Normalize Loudness on, the mix is
   then brought to -16 LUFS too;
-- `<time>-mono.mp3`, always made beside the mono WAV: the same mix as an MP3 (mono, 128 kbit/s,
-  the app's own encoder).
+- `<time>-mono.mp3`, with **Merged Mono** on: made every time beside the mono WAV, the same mix
+  as an MP3 (mono, 128 kbit/s, the app's own encoder). With Merged Mono off there is no mono mix,
+  so no MP3 either.
 
 The switches in the **Host a call** card on the Call tab, under the addresses (shown while Host is
 on), choose what is made. **Multi Master** (on to start) makes the
@@ -999,8 +1003,10 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   for each guest's upload, and every step after the call (Clean Audio on the GPU or the CPU,
   Normalize Loudness with each recording's gain, the multitrack and mono mix, subtitles) with
   each recording's level and how long each step took. **Open File** opens the log in your text
-  editor. Problems, errors and crashes are always written to the log, with the switch on or
-  off. The text you speak or transcribe and API keys are never written, and folders are left
+  editor. With the switch off, only errors, warnings and crashes are written: a failed job or
+  save, a failed GPU check, a call recording left out or cleaned again on the CPU, and a window
+  that could not draw for more than 2 seconds (with the tab, what was busy and the status line
+  at the time). The text you speak or transcribe and API keys are never written, and folders are left
   out of file names. The log is in the app's data folder (on a Mac
   `~/Library/Application Support/aiVoiceTools/aivoicetools.log`, on Windows
   `%APPDATA%\aiVoiceTools\data\aivoicetools.log`, on Linux
@@ -1019,14 +1025,17 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   fails during a job, the app carries on on the CPU for the rest of the session. More detail is
   under [GPU details and the log](#gpu-details-and-the-log).
 - **The order in Sound** is the order they run in (since 0.5.0): High-pass filter, Noise Gate,
-  Compression, Normalize speech. High-pass works on the microphone only; the other three on the
-  speech the app makes.
+  Compression, Normalize speech. High-pass works on the microphone only, calls included; the
+  other three only on the speech the app makes, never on a call (a call seat has its own Noise
+  Gate and Compression, and the Call tab its own Normalize Loudness).
 - **High-pass filter** (first in Sound, on by default at 60 Hz): takes the rumble
   under the frequency in its box (20 to 300 Hz) out of the microphone as it comes in: handling
   noise, air conditioning and desk thumps. It is a gentle 12 dB per octave filter, so speech,
-  which starts near 85 Hz, is kept. It covers Record on the Transcribe tab and your microphone on
-  a call (what the others hear and your own recording of it); it never changes speech the app
-  makes.
+  which starts near 85 Hz, is kept. It covers Record on the Transcribe tab and every seat of a
+  call: the host, each guest, the local guest, App Input and Browser Input (what the others hear,
+  the seat's meter and its recording). On a call the host's setting is used for every guest;
+  with a host on an older version each guest uses its own setting. It never changes speech
+  the app makes.
 - **Noise Gate** (in Sound, below High-pass filter, on by default): how the quiet between words
   sounds in saved speech (subtitles, text saved with Output: Save, and the local API's WAV
   answers; with Both, or the API's `play`, the file keeps what you heard) and in the local API's
@@ -1861,11 +1870,12 @@ average of runs 2 and 3.
   model, Transcribe keeps speech to text.
 - **On the CPU:** the first job on the CPU measures how fast it is, and a one-time note says so
   (on the CPU speech takes a few times its own length).
-- **The log:** the GPU check (with how long it took), any reason for using the CPU, how long the
-  window took to first draw and any frame that held the window up are written to
-  `aivoicetools.log` in the app's data folder (on Windows `%APPDATA%\aiVoiceTools\data`).
-  Each line starts with the local date and time. Settings > **Debug log** adds a line for
-  everything else the app does (see [Settings](#settings)).
+- **The log:** `aivoicetools.log` in the app's data folder (on Windows
+  `%APPDATA%\aiVoiceTools\data`). With Settings > **Debug log** off it gets only errors,
+  warnings (a failed GPU check and why the app uses the CPU, a window frame that held the window
+  up for more than 2 seconds, with what was going on) and crashes. With it on, it also gets the
+  GPU check's own lines and time, how long the window took to first draw, and everything else
+  the app does (see [Settings](#settings)). Each line starts with the local date and time.
 
 ### Running a second copy
 
