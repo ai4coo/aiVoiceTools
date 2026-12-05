@@ -837,7 +837,7 @@ says so, with what to check. Turning **Join** off leaves the call. Host is off w
 
 **Sessions**
 
-The sessions list shows who is in the call (greyed out when not connected). The host's computer
+The sessions list shows who is in the call (grayed out when not connected). The host's computer
 sees everyone and can rename and mute anyone; a remote sees only its own session and can rename
 and mute only itself. The names show in full, up to 40 characters. A muted session is heard by no one. Each session has
 one **Mute**, linked between the host and that session: either side can turn it on or off, the
@@ -882,7 +882,7 @@ recording to the host on its own, in 1 MB parts, each checked on arrival; a brok
 picks up where it stopped, and the whole file is checked before it is kept. The **Recording**
 column shows Waiting, then Saved.
 
-Hanging up (turning **Join** off) is greyed out while recording, and after Stop until the recordings are safe: for a
+Hanging up (turning **Join** off) is grayed out while recording, and after Stop until the recordings are safe: for a
 guest until the host has its recording, and for the host (with Host off) until every guest's
 recording is saved. A guest whose recording could not be sent after five tries may hang up; its
 own copy stays in its recording folder.
