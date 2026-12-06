@@ -3,7 +3,7 @@
 aiVoiceTools is built with the open source software listed below. Each build carries the full license texts in `THIRD-PARTY-LICENSES.txt`:
 
 - **Mac:** inside the app, at `aiVoiceTools.app/Contents/Resources/THIRD-PARTY-LICENSES.txt`
-- **Windows:** next to `aivoicetools.exe`, in the zip and in the install folder
+- **Windows:** next to `aivoicetools.exe`, in the install folder
 - **Linux:** `/usr/share/doc/<package>/THIRD-PARTY-LICENSES.txt`
 
 On the Mac, `mlx-sys` also brings in mlx-c and what it builds with: MLX by Apple, fmt, gguflib, JSON for Modern C++ and metal-cpp.
