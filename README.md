@@ -783,7 +783,7 @@ NAT-PMP turned off, forward a port on the router yourself and turn on **Use my o
 Settings with that port.
 
 On Windows, the setup program adds a Windows Firewall rule ("aiVoiceTools calls") that lets
-aiVoiceTools receive calls on any port. A copy run from the zip has no such rule: the Host a call card
+aiVoiceTools receive calls on any port. If the rule is missing, the Host a call card
 says so, and calls need aivoicetools.exe allowed in Windows Security under "Allow an app through
 firewall".
 
