@@ -34,8 +34,8 @@ Calls go straight between the computers in the call. There is no call server of 
 and we never see or keep the audio.
 
 - **Hosting:** when you turn on **Host** (or, as a guest, **Wait for host**), the app asks your
-  router to open a port (port 7171 UDP to start, UPnP, then PCP, then NAT-PMP) unless you set your
-  own port in Settings, and asks public STUN servers
+  router to open a UDP port (7171, or a random one when 7171 is in use; by UPnP, then PCP, then
+  NAT-PMP) unless you set your own port in Settings, and asks public STUN servers
   (`stun.l.google.com` and `stun.cloudflare.com`) for this computer's Internet address. The STUN
   servers see your Internet address and nothing else. The port closes when Host (or Wait for
   host) turns off, when the call ends, or when the app quits.
