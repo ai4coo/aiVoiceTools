@@ -13,10 +13,10 @@ This manual lives in the repository beside the README and is updated in the same
 ### 1.1 Install
 
 ``` bash
-sudo apt install ./aivoicetools_<version>_amd64.deb
+sudo apt install ./aivoicetools-vulkan_<version>_amd64.deb
 ```
 
-The Linux package in the releases is for x86_64 (amd64). The examples below call the headless machine `spark`.
+The Linux packages in the releases are for x86_64 (amd64); use `aivoicetools-cuda_<version>_amd64.deb` instead on a machine with an NVIDIA graphics card. The examples below call the headless machine `spark`.
 
 The program is `aivoicetools`. It is a desktop app; there is no separate server program.
 
@@ -802,7 +802,7 @@ curl -s -H "X-AVT-Key: $KEY" -X POST http://127.0.0.1:8765/v1/app/settings -H 'C
   -d '{"changes": {"seed": 7, "instruction": "A calm man with a deep voice."}}' > /dev/null
 ```
 
-LiveChat's switches are part of `stt` (send the whole `stt` object from `/v1/app/state`'s settings with the fields changed): `a_live_save_text` (a text file of the phrases), `a_live_record` (a WAV recording with a live `.srt`), `a_live_speak` (speak each phrase aloud) and `a_live_speak_voice` (the saved voice it speaks in, by name), `a_live_output` (an output from the status's `outputs`, or `null`) and `a_live_listen_while_speaking` (keep listening while the app speaks; on by default, for headphones) and `a_live_smart_ends` (Smart ends: the SAVA speech model ends a phrase when the sentence sounds finished; on by default; the model, 51 MB, downloads the first time LiveChat starts with it on) and `live_clean_voice` (Clean voice: the microphone is cleaned by the Voice Isolator realtime model before it is transcribed; off by default; used only where the status's `clean_voice_offered` is `true`; the model, 233 MB, downloads the first time LiveChat starts with it on). `clean_voice_speed` is the app's own measurement; leave it as it is. `file_clean_voice` is the Transcribe tab's Clean voice for files (the window's own transcripts; off by default). They are used the next time LiveChat is turned on; files go to the save folder. `a_live_model` is Record's speech model (a model id from `/v1/stt/models`; `null` is Large v3 Turbo). `live_volume_db` (-24 to 12, 0 to start), `live_gate_db` (-50 to -20 dBFS, -50 to start) and `live_compression` (off to start) are Record's Volume, Noise Gate and Compression; these three are heard at once, while LiveChat is on too.
+LiveChat's switches are part of `stt` (send the whole `stt` object from `/v1/app/state`'s settings with the fields changed): `a_live_save_text` (a text file of the phrases), `a_live_record` (a WAV recording with a live `.srt`), `a_live_speak` (speak each phrase aloud) and `a_live_speak_voice` (the saved voice it speaks in, by name), `a_live_output` (an output from the status's `outputs`, or `null`) and `a_live_listen_while_speaking` (keep listening while the app speaks; on by default, for headphones) and `a_live_smart_ends` (Smart ends: the SAVA speech model ends a phrase when the sentence sounds finished; on by default; the model, 51 MB, downloads the first time LiveChat starts with it on) and `live_clean_voice` (Clean voice: the microphone is cleaned by the Voice Isolator realtime model before it is transcribed; off by default; used only where the status's `clean_voice_offered` is `true`; the model, 233 MB, downloads the first time LiveChat starts with it on). `clean_voice_speed` is the app's own measurement; leave it as it is. `file_clean_voice` is the Transcribe tab's Clean voice for files (the window's own transcripts; off by default). They are used the next time LiveChat is turned on; files go to the save folder. `a_live_model` is Record's speech model (a model id from `/v1/stt/models`; `null` is Large v3 Turbo). `live_volume_db` (-24 to 12, 0 to start), `live_gate_db` (-50 to -20 dBFS, -35 to start) and `live_compression` (off to start) are Record's Volume, Noise Gate and Compression; these three are heard at once, while LiveChat is on too.
 
 Values for the settings most worth changing:
 

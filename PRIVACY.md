@@ -2,7 +2,7 @@
 
 aiVoiceTools runs on your own computer. It has no account, no sign-in, no ads, no analytics and no
 usage reports. Nothing you type, open, record or make is sent anywhere by the app, except the call
-audio and recordings you choose to share in a call (see [Calls](#calls)).
+audio, chat messages and recordings you choose to share in a call (see [Calls](#calls)).
 
 ## What stays on your computer
 
@@ -33,16 +33,18 @@ calls.
 Calls go straight between the computers in the call. There is no call server of ours in between,
 and we never see or keep the audio.
 
-- **Hosting:** when you turn on **Host**, the app asks your router to open a port (UPnP, then PCP,
-  then NAT-PMP) unless you set your own port in Settings, and asks public STUN servers
+- **Hosting:** when you turn on **Host** (or, as a guest, **Wait for host**), the app asks your
+  router to open a port (port 7171 UDP to start, UPnP, then PCP, then NAT-PMP) unless you set your
+  own port in Settings, and asks public STUN servers
   (`stun.l.google.com` and `stun.cloudflare.com`) for this computer's Internet address. The STUN
-  servers see your Internet address and nothing else. The port closes when Host turns off or the
-  app quits.
+  servers see your Internet address and nothing else. The port closes when Host (or Wait for
+  host) turns off, when the call ends, or when the app quits.
 - **Who can join:** only someone who has the address you sent them, including its one-time code.
   A new code is made each time Host turns on.
 - **Encryption:** call audio, names and recordings travel encrypted (QUIC with TLS), and both ends
   prove they hold the same one-time code before anything else is sent.
-- **What the others get:** the people in the call hear your microphone and see the name you typed.
+- **What the others get:** the people in the call hear your microphone, see the name you typed and
+  see the chat messages you send. When the host records, the chat is saved with the take.
   When the host records a call, each guest's own recording of their microphone is sent to the
   host when the recording stops, and the host's computer keeps everyone's recordings and
   subtitles.
@@ -73,6 +75,7 @@ version, model, engine and the type of computer). It goes only where you send it
 ## Changes
 
 If a later version changes any of this, this page will say so with that release. This page was
-updated for 0.5.0, the first release here with calls, the audio devices and the links above.
+updated for 0.5.8, which adds the call chat and Wait for host (0.5.0 was the first release here
+with calls, the audio devices and the links above).
 
 Questions: open an issue on this repository.

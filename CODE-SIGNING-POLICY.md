@@ -14,7 +14,7 @@ anywhere else are not ours.
 | Build | Signature |
 |---|---|
 | Mac (`.dmg`) | Signed ad hoc. It is not signed with an Apple Developer ID and not notarized, so macOS asks you to confirm the first time you open it (see [Install](README.md#install)). |
-| Windows (`.msi` and `.zip`) | Not signed. Windows may show "Windows protected your PC" or "Unknown publisher" the first time; choose **More info**, then **Run anyway**. |
+| Windows (`.zip` holding the `.msi` installer) | Not signed. Windows may show "Windows protected your PC" or "Unknown publisher" the first time; choose **More info**, then **Run anyway**. |
 | Linux (`.deb`) | Not signed. Install it with `sudo apt install ./<file>.deb`. |
 
 If we start signing a platform's builds, this page will say so, with the name the signature
