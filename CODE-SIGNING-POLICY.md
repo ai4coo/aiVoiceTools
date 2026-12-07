@@ -13,12 +13,17 @@ anywhere else are not ours.
 
 | Build | Signature |
 |---|---|
-| Mac (`.dmg`) | Signed ad hoc. It is not signed with an Apple Developer ID and not notarized, so macOS asks you to confirm the first time you open it (see [Install](README.md#install)). |
+| Mac (`.dmg`) | `aiVoiceTools.app` and the aiVoiceTools audio plug-in inside it are signed with an Apple Developer ID certificate, with the hardened runtime, and the app is notarized by Apple (since 0.5.10; earlier releases were signed ad hoc). |
 | Windows (`.zip` holding the `.msi` installer) | Not signed. Windows may show "Windows protected your PC" or "Unknown publisher" the first time; choose **More info**, then **Run anyway**. |
 | Linux (`.deb`) | Not signed. Install it with `sudo apt install ./<file>.deb`. |
 
-If we start signing a platform's builds, this page will say so, with the name the signature
-carries, from that release on.
+To see the signature on a Mac after installing:
+
+```
+codesign -dv --verbose=2 /Applications/aiVoiceTools.app
+```
+
+If we start signing the Windows or Linux builds, this page will say so from that release on.
 
 ## Checking a download
 

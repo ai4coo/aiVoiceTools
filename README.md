@@ -11,6 +11,7 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
 <!-- toc -->
 **Contents**
 
+- [What's new in 0.5.8](#whats-new-in-058)
 - [What's new in 0.5](#whats-new-in-05)
 - [Install](#install)
 - [First run: the voice model](#first-run-the-voice-model)
@@ -46,6 +47,34 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
 - [License](#license)
 - [Credits](#credits)
 <!-- /toc -->
+
+## What's new in 0.5.8
+
+Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/aiVoiceTools/releases).
+
+- **Call chat:** text chat under the sessions list for the host and every guest, up to 1,000
+  characters a message, with clickable web links. It fills the room left in the window and is
+  saved with each recording as `<time>-chat.txt`. See [Calls](#calls).
+- **Call a guest / Wait for host:** when the host can't be reached from the Internet, the guest
+  waits and the host calls it, so only one of the two computers needs an open port.
+- **Port 7171 by default:** Host uses UDP port 7171, or a random port when 7171 is taken; **Call
+  port** in Settings starts at 7171 too.
+- **Kick** sits right of each guest's name. A kicked Local guest, App Input or Browser Input has
+  its switch turned off, so it can be turned on again.
+- **Fold the call cards:** an arrow on the **Host a call** and **Join a call** headings folds the
+  card while the call goes on. **Record** folds the Host card and **Stop** opens it again.
+- **Switch microphone and headphones mid-call,** even while recording, without dropping. If one is
+  unplugged, the call falls back to the system default and goes back when it returns.
+- **No more stuck takes:** a guest's recording that makes no progress for 60 seconds after Stop
+  is taken from the host's call copy instead.
+- **One Call compression switch** in Settings, Sound, for every seat (still applied to each
+  person's own track). **Noise Gate** starts at -35 dB for calls and Record.
+- **Meters** for App Input and Browser Input show the app's sound before Mute, so they move while
+  muted. A blinking **Call Record** light in the bottom row shows a call is being recorded, and
+  **Open folder** opens the last recording again.
+- **New release files:** a zipped MSI for Windows (Vulkan and CUDA) and a Vulkan and a CUDA deb
+  for Linux. See [Install](#install).
+- A [Future features](#future-features) list: the Audiobook tab and IPv6 calls.
 
 ## What's new in 0.5
 
@@ -109,17 +138,15 @@ without one. CUDA is for NVIDIA graphics cards only, and needs the NVIDIA driver
 not start without it.
 
 **Mac:** open `aiVoiceTools-<version>-build-<n>.dmg` and drag **aiVoiceTools** into **Applications**. The app
-is signed ad hoc, not by an identified developer, so the first time macOS may refuse to open it.
-Right-click (or Control-click) the app in Applications, choose **Open**, then **Open** again.
-Later launches open normally.
+is signed with a Developer ID and notarized by Apple, so it opens like any other app.
 
 **Windows:** unzip `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` (any recent graphics card) or
 `aiVoiceTools-Setup-<version>-cuda-win-x64.zip` (an NVIDIA graphics card), run the MSI inside and
 approve the administrator prompt. It installs for all users and adds Start menu and desktop
 shortcuts and the firewall rule calls need. Installing one build replaces the other.
 
-**Linux** (x86_64, a recent distribution with glibc 2.43 or newer): install the package with apt, which also installs the
-libraries it needs. Any recent graphics card:
+**Linux** (x86_64, glibc 2.43 or newer; Ubuntu 22.04 and 24.04 are too old): install the
+package with apt, which also installs the libraries it needs. Any recent graphics card:
 
 ```
 cd ~/Downloads; sudo apt install ./aivoicetools-vulkan_<version>_amd64.deb
@@ -209,7 +236,8 @@ Each download is checked against its published SHA-256, where the hub gives one,
 ![The Speak tab](docs/screenshots/speak.png)
 
 The tabs along the top are **Speak**, **Voices**, **Transcribe**, **API** and **Call**. The
-sliders button at the top right, beside the Donate heart, opens **Settings**.
+sliders button at the top right, beside the Donate heart, opens **Settings**; press it again
+to close Settings and go back to the tab you were on.
 
 Every tab is laid out the same way. Options sit in cards with a small gray heading (Voice,
 Delivery, Output, and so on), and each option is one row: its switch on the left, its name, a
@@ -587,6 +615,18 @@ published weights from Hugging Face (for example `openai/whisper-large-v3-turbo`
 `model.safetensors`, `config.json`, `generation_config.json` and `tokenizer.json`), not a copy
 converted by someone else, and reads them with our own engine.
 
+**How fast.** One 3:03 (183 s) English podcast episode, Large v3 Turbo, aiVoiceTools 0.5.8, steady runs after warm-up, through the API:
+
+| Device | Time | Speed |
+| --- | --- | --- |
+| NVIDIA RTX 4080 Laptop GPU, Vulkan | 3.4 s | about 54x real time |
+| NVIDIA RTX 4080 Laptop GPU, CUDA | 3.7 s | about 50x |
+| AMD Radeon RX 9070 XT, Vulkan | 17.8 s (some runs about 36 s) | about 10x |
+| Intel HD Graphics 630 (built-in), Vulkan forced | 484 s | 0.38x |
+| Intel Core i7 4-core CPU (7th gen), CPU only | 676 s | 0.27x |
+
+Built-in GPUs other than Ryzen AI Max (Radeon 8040S, 8050S, 8060S) and NVIDIA GB10 are skipped by Auto, so the CPU is used.
+
 ![The Transcribe tab, Use File](docs/screenshots/transcribe-file.png)
 
 A switch at the top of the tab picks **Record** (listen to an input, live; see below) or
@@ -880,11 +920,13 @@ the guest can wait for the host to call instead:
    under it says when the guest answered, or why not.
 
 From then on the call is the same as one the guest dialed: the guest is in the sessions list,
-starts muted, records and uploads its track, chats, and can be removed. Both computers still
+starts muted, records and uploads its track, chats, and can be kicked. Both computers still
 prove they hold the code, so a computer that finds the guest's open port can't pose as the host.
 The guest's port takes no one else once the host is in, and closes when the call ends; turning
-**Wait for host** (or **Join**) off stops waiting. A host can call several waiting guests, and
-others can still dial in as usual. If neither computer can be reached, no call can be made:
+**Wait for host** (or **Join**) off stops waiting. A host can call several waiting guests one after
+another from the same row: the box clears once a call is on its way, so paste the next address
+and press **Call** again; each guest keeps its own line under the row, and those already in stay
+in. Others can still dial in as usual. If neither computer can be reached, no call can be made:
 aiVoiceTools uses no server in the middle.
 
 **Sessions**
@@ -916,8 +958,7 @@ refused).
 If you kick a guest while recording, their voice up to that moment stays in the take: it is
 taken from the call copy the host's computer keeps of each guest, so it has call quality rather
 than the guest's own microphone recording. If you kick a guest after Stop while the host still
-waits for their recording, that recording is left out and the take's note says so; their call
-copy stays in the take's folder.
+waits for their recording, the take uses their call copy instead, and the take's note says so.
 
 Each session also has a **Volume** slider (-24 to +12 dB, 0 dB to start) to turn that person up
 or down so everyone is about as loud, a **Noise Gate** slider (-50 to -20 dB, -35 dB to start),
@@ -950,7 +991,8 @@ box; a guest on an older version stays in the call without the chat.
 
 Host and Call Remote start a call that is not recorded, so everyone can talk first. When
 everyone is ready, the host presses **Record** at the bottom of the Call tab; it turns into
-**Stop**, and the others see "Recording". Each computer records its own microphone as it comes
+**Stop**, and the others see "Recording". The **Call Record** light in the bottom row blinks green on
+every computer in the call while it records. Each computer records its own microphone as it comes
 in (48 kHz, 24-bit mono WAV), silent while muted, straight to `<time>-<name>-backup.wav`, which
 is never changed afterwards for any reason; someone who joins during
 the recording is recorded from then on. The host's computer also keeps a copy of each guest as
@@ -962,7 +1004,10 @@ folder of their own inside the save folder, named after when the recording start
 **Stop** ends the recording; the call stays connected. Each guest's computer then sends its
 recording to the host on its own, in 1 MB parts, each checked on arrival; a broken-off sending
 picks up where it stopped, and the whole file is checked before it is kept. The **Recording**
-column shows Waiting, then Saved.
+column shows Waiting, then Saved. If a guest's recording makes no progress for 60 seconds (or the
+guest leaves or gives up), the host stops waiting and uses that guest's call copy, so the take
+still finishes; the take's note says so. A guest the host heard nothing of is left out, with a
+note.
 
 Hanging up (turning **Join** off) is grayed out while recording, and after Stop until the recordings are safe: for a
 guest until the host has its recording, and for the host (with Host off) until every guest's
@@ -1056,7 +1101,7 @@ the call goes back to it. Calls send 48 kHz mono voice, encoded with Opus.
 ## Settings
 
 **Settings** opens from the sliders button at the top right, just right of the Donate heart
-(it is lit while the settings show). It has one card per section, in this order: **General**,
+(it is lit while the settings show; press it again to go back to the tab you were on). It has one card per section, in this order: **General**,
 **Sound**, **Engine**, **Call**, **Advanced (Danger)**, **License** and **About**; General and
 Sound start open, and clicking a card's title opens or closes it. The Local API switch is on the
 **API** tab, not here.
