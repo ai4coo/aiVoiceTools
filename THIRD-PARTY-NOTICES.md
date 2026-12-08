@@ -10,12 +10,11 @@ On the Mac, `mlx-sys` also brings in mlx-c and what it builds with: MLX by Apple
 
 The voice, transcription, speech detection and voice isolation models are not part of the download. The app fetches them the first time they are needed, and their licenses are listed under Credits in the [README](README.md#credits). Their notices are below.
 
-This list is for aiVoiceTools 0.5.10 and has 491 entries.
+This list is for aiVoiceTools 0.5.13 and has 490 entries.
 
 | Component | Version | License | Used on |
 |---|---|---|---|
 | Breeze-TTS-2.cpp by HoppouAI |  | Apache-2.0 | Mac, Windows, Linux |
-| CUDA runtime and cuBLAS (cublas64_12.dll, cublasLt64_12.dll on Windows; libcublas.so.12, libcublasLt.so.12 on Linux) by NVIDIA Corporation |  | NVIDIA CUDA Toolkit End User License Agreement; these files are redistributable under its Attachment A. | Windows and Linux (CUDA builds) |
 | ggml |  | MIT | Mac, Windows, Linux |
 | Vulkan-Headers and Vulkan-Hpp by The Khronos Group |  | Apache-2.0 OR MIT | Windows, Linux |
 | SPIRV-Headers by The Khronos Group |  | MIT | Windows, Linux |

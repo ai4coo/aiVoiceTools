@@ -2,7 +2,8 @@
 
 aiVoiceTools runs on your own computer. It has no account, no sign-in, no ads, no analytics and no
 usage reports. Nothing you type, open, record or make is sent anywhere by the app, except the call
-audio, chat messages and recordings you choose to share in a call (see [Calls](#calls)).
+audio, chat messages and recordings you choose to share in a call (see [Calls](#calls)) and a
+LiveStream you switch on.
 
 ## What stays on your computer
 
@@ -22,11 +23,17 @@ audio, chat messages and recordings you choose to share in a call (see [Calls](#
   the request came from aiVoiceTools. Their own [privacy policy](https://huggingface.co/privacy)
   covers what they do with that.
 - **Calls:** only while you host or join a call (see below).
+- **LiveStream:** only when you switch it on while hosting a call, the app sends the call's mixed
+  sound (your voice and everyone you hear) as MP3 to the Icecast server address you typed, with
+  the username and password you gave it. That server is yours or one you rent; it is not ours, and
+  whoever runs it can hear and keep the stream. The connection is plain HTTP (not encrypted), so
+  use it only with a server you trust. The password stays in a file in the app's folder, readable
+  by your user only, and is never written to the log.
 - **Links you click:** the Donate heart and QR code open PayPal, and the links in Settings open this
   repository on GitHub, in your browser. The app itself sends nothing to either.
 
 Once the models you use are downloaded, the app works with no internet connection, apart from
-calls.
+calls and LiveStream.
 
 ## Calls
 
@@ -75,7 +82,7 @@ version, model, engine and the type of computer). It goes only where you send it
 ## Changes
 
 If a later version changes any of this, this page will say so with that release. This page was
-updated for 0.5.8, which adds the call chat and Wait for host (0.5.0 was the first release here
-with calls, the audio devices and the links above).
+updated for 0.5.13, which adds LiveStream (0.5.8 added the call chat and Wait for host; 0.5.0 was
+the first release here with calls, the audio devices and the links above).
 
 Questions: open an issue on this repository.

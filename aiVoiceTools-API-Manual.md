@@ -124,7 +124,7 @@ The calls in the table above need no key. The web page's own calls, under `/v1/a
 - **The program key** is written to `api-key.txt` in the app's data folder while the local API is on, readable by your user only, and removed when the API stops. A copy started with `AIVOICETOOLS_HOME` keeps it in `data/api-key.txt` inside that folder. On Linux that is `~/.local/share/aivoicetools/api-key.txt` (all lowercase, or under `$XDG_DATA_HOME/aivoicetools`), on a Mac `~/Library/Application Support/aiVoiceTools/api-key.txt`, on Windows `%APPDATA%\aiVoiceTools\data\api-key.txt`.
 - **The page key** is only in the link to the web page on the window's API tab, after `#`, a part of an address a browser never sends to a server. The page keeps it for its browser tab.
 
-The program key does everything the page's calls do, except three things, which only the window and its web page can do (403 with the program key): pressing a Call tab button (`POST /v1/app/call`), changing a call setting (`call_name`, `call_microphone`, `call_speakers`, `call_guest_on`, `call_guest_name`, `call_guest_microphone`, `call_guest_speakers`, `call_app_guest_on`, `call_app_guest_name`, `call_browser_input_on`, `call_browser_input_name`, `call_own_port_on`, `call_own_port`), and turning LiveChat on (`POST /v1/page/live` with `"on": true`). With the program key, the call's `address` and `local_address` in `/v1/app/state` are `null`: they hold the call's token, which only the window and its page show.
+The program key does everything the page's calls do, except three things, which only the window and its web page can do (403 with the program key): pressing a Call tab button (`POST /v1/app/call`), changing a call setting (any setting whose name starts with `call_`, such as `call_name`, `call_microphone`, `call_own_port`, `call_compression` or `call_multi_master`), and turning LiveChat on (`POST /v1/page/live` with `"on": true`). With the program key, the call's `address` and `local_address` in `/v1/app/state` are `null`: they hold the call's token, which only the window and its page show.
 
 ``` bash
 KEY=$(cat ~/.local/share/aivoicetools/api-key.txt)
@@ -240,7 +240,7 @@ Headers either way:
 
 A PCM answer starts before the speech is made, so if something fails later the stream simply ends early. Use WAV when you need to know it worked.
 
-**The sound chain** (since 0.5.0), in this order and the same for WAV answers, saved files and the PCM stream: Noise Gate (`noise_gate`), then Compression (`compression`), then Normalize speech (`speak_normalize` or the request's `normalize`). A WAV answer and saved file are normalized whole once made; a PCM stream gets the steady gain and limiter described under `normalize` in 4.1, and its Noise Gate runs as it goes (opening at -45 dBFS) since it cannot look ahead. The High-pass filter, first in Settings > Sound, is for the microphone only and never changes speech.
+**The sound chain** (since 0.5.0), in this order and the same for WAV answers, saved files and the PCM stream: Noise Gate (`noise_gate`), then Compression (`compression`), then Normalize speech (`speak_normalize` or the request's `normalize`). A WAV answer and saved file are normalized whole once made; a PCM stream gets the steady gain and limiter described under `normalize` in 4.1, and its Noise Gate runs as it goes (opening at -45 dBFS and fully closed 6 dB under that) since it cannot look ahead. The High-pass filter, first in Settings > Sound, is for the microphone only and never changes speech.
 
 ### 4.3 Examples with curl
 
@@ -1106,7 +1106,7 @@ claude mcp add --transport http aivoicetools http://127.0.0.1:8765/mcp --header 
 ```
 
 - `POST /mcp` takes one JSON-RPC 2.0 message as `application/json` (up to 1 MB; another type is refused with 415) and answers one JSON body. Batches are refused with 400.
-- `initialize` answers the `Mcp-Session-Id` header; send it back on later requests. The session remembers the client's name (from `clientInfo.name`) as the agent's name. Sessions are kept until the app quits or `DELETE /mcp` ends one; a request naming a session that has ended (or one from before the app restarted) gets 404 with JSON-RPC error -32001, and the client initializes again. A request with no session header is answered too.
+- `initialize` answers the `Mcp-Session-Id` header; send it back on later requests. The session remembers the client's name (from `clientInfo.name`) as the agent's name. Sessions are kept until the app quits, `DELETE /mcp` ends one, or one goes unused for an hour; at most 64 are kept, and a new one past that ends the one unused longest. The API tab lists the 64 agents seen most lately. A request naming a session that has ended (or one from before the app restarted) gets 404 with JSON-RPC error -32001, and the client initializes again. A request with no session header is answered too.
 - A notification (a message with no `id`, such as `notifications/initialized`) or a client's answer gets 202 with no body.
 - Methods: `initialize`, `ping`, `tools/list`, `tools/call`. There are no resources or prompts.
 - `GET /mcp` answers 405: there is no server-sent event stream; every answer comes in the POST's own body.

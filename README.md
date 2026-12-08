@@ -11,9 +11,11 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
 <!-- toc -->
 **Contents**
 
+- [What's new: the Audiobook tab](#whats-new-the-audiobook-tab)
 - [What's new in 0.5.8](#whats-new-in-058)
 - [What's new in 0.5](#whats-new-in-05)
 - [Install](#install)
+  - [Pre-release limitation: Windows with Secure Boot on](#pre-release-limitation-windows-with-secure-boot-on)
 - [First run: the voice model](#first-run-the-voice-model)
 - [The window](#the-window)
 - [Speaking text](#speaking-text)
@@ -28,6 +30,7 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
   - [Record: the microphone, live](#record-the-microphone-live)
   - [Record: saving and speaking](#record-saving-and-speaking)
 - [Calls](#calls)
+- [Audiobooks](#audiobooks)
 - [Settings](#settings)
 - [Speaking a text file](#speaking-a-text-file)
 - [Saved files](#saved-files)
@@ -43,10 +46,28 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
   - [Model speed on a Mac](#model-speed-on-a-mac)
   - [GPU details and the log](#gpu-details-and-the-log)
   - [Running a second copy](#running-a-second-copy)
+  - [LiveStream to an Icecast server](#livestream-to-an-icecast-server)
+  - [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg)
 - [Future features](#future-features)
 - [License](#license)
 - [Credits](#credits)
 <!-- /toc -->
+
+## What's new: the Audiobook tab
+
+- **Audiobook tab** (next to Transcribe): open an EPUB or a plain-text book and Make turns it into an
+  audiobook, one MP3 per chapter (mono, 64 kbit/s, made with the app's own encoder), tagged with
+  the title, author, track number and cover. Chapters off joins them into one MP3 with chapter
+  marks. A stopped or crashed book goes on at its next chapter. EPUBs with DRM copy protection
+  are refused, never unlocked. See [Audiobooks](#audiobooks).
+- **Verify audio** (Audiobook tab, on by default): each piece is written down with speech to
+  text and checked against the book. A piece with too many wrong words is made again, up to 3
+  times, then the book pauses so you can fix the text, keep the take or end there.
+- **M4B audiobooks** (Audiobook tab > Format > M4B): one audiobook file with chapters that
+  audiobook players show, the title, author and cover, and "Audiobook" marked so players keep
+  your place. AAC, mono, 64 kbit/s (96 on Windows). Mac and Windows use their own built-in AAC
+  encoder; Linux uses the ffmpeg you install. See
+  [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg).
 
 ## What's new in 0.5.8
 
@@ -72,8 +93,7 @@ Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/
 - **Meters** for App Input and Browser Input show the app's sound before Mute, so they move while
   muted. A blinking **Call Record** light in the bottom row shows a call is being recorded, and
   **Open folder** opens the last recording again.
-- **New release files:** a zipped MSI for Windows (Vulkan and CUDA) and a Vulkan and a CUDA deb
-  for Linux. See [Install](#install).
+- **New release files:** a zipped MSI for Windows and a deb for Linux. See [Install](#install).
 - A [Future features](#future-features) list: the Audiobook tab and IPv6 calls.
 
 ## What's new in 0.5
@@ -123,42 +143,32 @@ The big changes since 0.3.0:
 
 ## Install
 
-Each release has five files (and `SHA256SUMS`, their SHA-256 checksums):
+Each release has three files (and `SHA256SUMS`, their SHA-256 checksums):
 
 | Computer | File |
 | --- | --- |
 | Mac (Apple silicon) | `aiVoiceTools-<version>-build-<n>.dmg` |
-| Windows, any recent graphics card | `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` |
-| Windows, NVIDIA graphics card | `aiVoiceTools-Setup-<version>-cuda-win-x64.zip` |
-| Linux, any recent graphics card | `aivoicetools-vulkan_<version>_amd64.deb` |
-| Linux, NVIDIA graphics card | `aivoicetools-cuda_<version>_amd64.deb` |
+| Windows (10 or 11, 64-bit) | `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` |
+| Linux (x86_64) | `aivoicetools-vulkan_<version>_amd64.deb` |
 
-**Vulkan or CUDA?** Vulkan works with any recent graphics card (AMD, Intel or NVIDIA) and on the CPU
-without one. CUDA is for NVIDIA graphics cards only, and needs the NVIDIA driver installed: it does
-not start without it.
+The Windows and Linux builds use Vulkan, which works with any recent graphics card (AMD, Intel or
+NVIDIA) and on the CPU without one. Releases from 0.5.13 have no separate CUDA files.
 
 **Mac:** open `aiVoiceTools-<version>-build-<n>.dmg` and drag **aiVoiceTools** into **Applications**. The app
 is signed with a Developer ID and notarized by Apple, so it opens like any other app.
 
-**Windows:** unzip `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` (any recent graphics card) or
-`aiVoiceTools-Setup-<version>-cuda-win-x64.zip` (an NVIDIA graphics card), run the MSI inside and
+**Windows:** unzip `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip`, run the MSI inside and
 approve the administrator prompt. It installs for all users and adds Start menu and desktop
-shortcuts and the firewall rule calls need. Installing one build replaces the other.
+shortcuts and the firewall rule calls need. It replaces an earlier CUDA install.
 
-**Linux** (x86_64, glibc 2.43 or newer; Ubuntu 22.04 and 24.04 are too old): install the
-package with apt, which also installs the libraries it needs. Any recent graphics card:
+**Linux** (x86_64, glibc 2.43 or newer): install the package with apt, which also installs the
+libraries it needs:
 
 ```
 cd ~/Downloads; sudo apt install ./aivoicetools-vulkan_<version>_amd64.deb
 ```
 
-An NVIDIA graphics card (needs NVIDIA's driver; the package carries the CUDA libraries it uses):
-
-```
-cd ~/Downloads; sudo apt install ./aivoicetools-cuda_<version>_amd64.deb
-```
-
-Installing one package replaces the other.
+It replaces an earlier CUDA package if one is installed.
 
 **Audio devices for App Input and Browser Input (Mac and Windows):** the first time aiVoiceTools
 starts (after its license is accepted) it installs its own audio devices, **aiVT App Feed**, **aiVT
@@ -169,27 +179,42 @@ devices with the copy it carries and updates them only when they differ, so most
 nothing. **App audio driver** in Settings, Call installs or removes them by hand. There is no
 separate driver installer: the DMG's app and the Windows MSI carry them. The MSI has them
 as the option **App audio driver** on its features page, on by default; leave it out on a computer
-with Secure Boot on (see [Calls](#calls) for when Windows loads them), and run the installer again
+with Secure Boot on (see [Pre-release limitation: Windows with Secure Boot on](#pre-release-limitation-windows-with-secure-boot-on)), and run the installer again
 (Change) to add it later. On Linux nothing is installed: the app makes the devices itself
 through PipeWire while App Input or Browser Input is on.
+
+### Pre-release limitation: Windows with Secure Boot on
+
+**This applies to pre-release builds only.** In pre-releases the Windows app audio driver is
+test-signed, and Windows does not load a test-signed driver while Secure Boot is on. A driver
+signed by Microsoft is planned before the release, and then this limitation goes away.
+
+On a Windows computer with Secure Boot on, a pre-release loses only **App Input** and **Browser
+Input** (other apps joining a call through the aiVT devices). Everything else works: speaking,
+transcribing, recording, and calls with the host, guests and the Local guest. The app does not try
+to install the driver there. Where App Input and Browser Input would be, the Call tab says
+**Unavailable: Secure Boot is on**, with no Install devices button, and Settings, Call says the same
+on the **App audio driver** row. If Secure Boot is off but Windows test signing is off, the message
+says **Unavailable: Windows test signing is off** instead.
 
 Only one aiVoiceTools runs at a time. Opening it again (from Applications, from a mounted DMG, or
 the program itself) brings the open window to the front instead of starting a second copy.
 
 ## First run: the voice model
 
-A new install speaks with MOSS-TTS-Local 1.5, a separate download: 8-bit on a GPU with 11 GB of
-memory or more, 4-bit on a smaller one. On the first launch its download starts with no click when
-the disk has room for it (see **Model** under Settings below); otherwise Settings says how much room
-it needs. MOSS always runs on a GPU, so a computer with no GPU, or with one too small for even the
-4-bit model (under 6.5 GB of its own memory), starts with Breeze-TTS-2 instead. An install that
-already has settings keeps the family it speaks with; **Settings > Model > Engine Choice** switches it.
+A new install speaks with Breeze-TTS-2, using its 8-bit GGUF file from
+[HoppouAI](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp) (Standard, 3.6 GB): a small download
+of decent quality, on every computer, with or without a GPU. It downloads once you accept the
+Breeze-TTS-2 license (below). Afterward, **Settings > Model** picks any other Breeze size, and
+**Settings > Model > Engine Choice** switches to MOSS-TTS-Local 1.5. An install that already has
+settings keeps the engine and size it speaks with.
 
-The other family, [Breeze-TTS-2 by BreezeBlue](https://huggingface.co/BreezeBlue/Breeze-TTS-2),
-is also a separate download. Its weights come under their own license, the
+[Breeze-TTS-2 by BreezeBlue](https://huggingface.co/BreezeBlue/Breeze-TTS-2) is a separate
+download. Its weights come under their own license, the
 [BreezeBlue Research and Non-Commercial License Agreement](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE).
 When Breeze-TTS-2 is the family in use, the app shows that license; **Accept and download** fetches
-the first model. A Mac with Apple silicon starts with the MLX HQ16-bit model
+the first model: the 8-bit file on a new install. An install from before 0.5.13 that turns to
+Breeze-TTS-2 for the first time starts as follows. A Mac with Apple silicon starts with the MLX HQ16-bit model
 ([mlx-community/Breeze-TTS-2-mlx](https://huggingface.co/mlx-community/Breeze-TTS-2-mlx)), which
 runs as HQ8-bit (see below), or with its 8-bit copy with less than 16 GB of memory. Other computers
 start with a GGUF model: Full precision (HQ16-bit, 6.3 GB), or Standard (3.6 GB) with less than
@@ -615,12 +640,13 @@ published weights from Hugging Face (for example `openai/whisper-large-v3-turbo`
 `model.safetensors`, `config.json`, `generation_config.json` and `tokenizer.json`), not a copy
 converted by someone else, and reads them with our own engine.
 
-**How fast.** One 3:03 (183 s) English podcast episode, Large v3 Turbo, aiVoiceTools 0.5.8, steady runs after warm-up, through the API:
+**How fast.** One 3:03 (183 s) English podcast episode, Large v3 Turbo, aiVoiceTools 0.5.8 (0.5.10 on the Apple chip), steady runs after warm-up, through the API:
 
 | Device | Time | Speed |
 | --- | --- | --- |
 | NVIDIA RTX 4080 Laptop GPU, Vulkan | 3.4 s | about 54x real time |
 | NVIDIA RTX 4080 Laptop GPU, CUDA | 3.7 s | about 50x |
+| Apple M1 Max, Metal | 11.8 s | about 16x |
 | AMD Radeon RX 9070 XT, Vulkan | 17.8 s (some runs about 36 s) | about 10x |
 | Intel HD Graphics 630 (built-in), Vulkan forced | 484 s | 0.38x |
 | Intel Core i7 4-core CPU (7th gen), CPU only | 676 s | 0.27x |
@@ -682,7 +708,7 @@ macOS 14.6 or later and access under System Settings, Privacy & Security, Screen
 Recording). **System default** follows the system's choice of microphone; the list is read again
 each time it opens, so a microphone plugged in since shows up. The bar beside it shows how loud
 the input is, after the rows below it. **Volume** (-24 to +12 dB, 0 to start), **Noise Gate**
-(-50 to -20 dBFS: quieter sound fades out; -35 to start) and **Compression** (2:1,
+(-50 to -20 dBFS: quieter sound fades out, gone 6 dB under the level; -35 to start) and **Compression** (2:1,
 ceiling -3 dB, off to start) shape the input before it is written down and saved, the same row a
 call's microphone has; they can be changed while recording and are heard at once. The
 High-pass filter in Settings, Sound comes first for a microphone (not for System sound). A
@@ -774,7 +800,7 @@ started each time Record is turned on; an existing file is never replaced.
 
 ![The Call tab](docs/screenshots/call.png)
 
-The **Call** tab (the last tab) carries live voice between copies of aiVoiceTools on
+The **Call** tab carries live voice between copies of aiVoiceTools on
 different computers, over the Internet or a local network. Everyone in a call hears everyone else
 and never themselves. **Headphones are required**: there is no echo removal, so speakers would
 send the others their own voices back.
@@ -890,8 +916,11 @@ there. On a Mac you can also run this in Terminal:
 sudo rm -rf /Library/Audio/Plug-Ins/HAL/aiVoiceToolsDevices.driver; sudo pkgutil --forget com.taketwopartners.aivoicetools.devices; sudo killall coreaudiod
 ```
 
-On Windows the devices are a small audio driver. Until it has a Microsoft signature, Windows loads
-it only on a computer in test mode; aiVoiceTools says so in Settings instead of installing it.
+On Windows the devices are a small audio driver. Until it has a Microsoft signature (pre-releases),
+Windows loads it only on a computer in test mode, which Secure Boot does not allow; aiVoiceTools
+then says **Unavailable: Secure Boot is on** (or that test signing is off) on the Call tab and in
+Settings instead of installing it. See
+[Pre-release limitation: Windows with Secure Boot on](#pre-release-limitation-windows-with-secure-boot-on).
 To install or remove it by hand, open a command prompt as administrator in the **devices** folder
 next to aiVoiceTools.exe and run:
 
@@ -962,11 +991,10 @@ waits for their recording, the take uses their call copy instead, and the take's
 
 Each session also has a **Volume** slider (-24 to +12 dB, 0 dB to start) to turn that person up
 or down so everyone is about as loud, a **Noise Gate** slider (-50 to -20 dB, -35 dB to start),
-which fades out sound quieter than its level, never above the voice itself: the gate measures
-each input's noise floor and speech level as it goes, and for a quiet microphone (such as a
-low line input) it opens 12 dB under that speech instead, though never closer than 6 dB to the
-noise floor, so the level chosen can never take out the speech; the gate is the same as for
-speech made in the app. Only the host's computer sets them, for every session including its
+which fades out sound quieter than its level (3 dB under keeps half, 6 dB under is fully
+closed). It opens exactly at the level chosen: with the gate at -20 dB and no one speaking,
+nothing goes out and the seat's meter stays empty. For a quiet microphone (such as a low line
+input), move the slider down under the voice. Only the host's computer sets them, for every session including its
 own; a remote sees its own. Compression is one switch for everyone: **Call compression** in
 Settings, Sound (2:1, never over -3 dB, the same compressor as for speech made in the app). It
 is still applied to each person's own track, and the host's setting is used for every guest.
@@ -983,7 +1011,9 @@ and press **Send** or Enter. Each line shows when it arrived, who wrote it and t
 lines wrap to the window, and the list scrolls up and down, keeping the newest line in view.
 The chat grows to fill the room left in the window, so folding the cards above gives it more.
 Web links (starting with `http://` or `https://`) are underlined: click one to open it in your
-browser. A message can be up to 1,000 characters. The chat starts empty when you join and is
+browser. A message can be up to 1,000 characters, on one line (line breaks become spaces, and
+hidden characters that change how text shows are dropped). The window keeps the last 500 lines.
+A guest can't take the name `Host` or the host's own name. The chat starts empty when you join and is
 gone from the window when the call ends. A guest whose host runs an older version without chat sees a note instead of the
 box; a guest on an older version stays in the call without the chat.
 
@@ -1012,7 +1042,8 @@ note.
 Hanging up (turning **Join** off) is grayed out while recording, and after Stop until the recordings are safe: for a
 guest until the host has its recording, and for the host (with Host off) until every guest's
 recording is saved. A guest whose recording could not be sent after five tries may hang up; its
-own copy stays in its recording folder.
+own copy stays in its recording folder (for App Input, Browser Input and a guest seat on the host's
+own computer, in the temporary staging folder the message names).
 
 On the host, a **Finishing** row under the Host switch shows what happens after Stop: whose
 recording it is waiting for, then each step on the recordings (Clean Audio, Normalize Loudness,
@@ -1037,7 +1068,8 @@ recording started):
   the recording, following each change the host made; the Noise Gate never takes out speech (see
   below);
 - `<time>-chat.txt`: the call's chat, when anyone wrote in it, saved at Stop. It holds the lines
-  since the call began (or since the last recording stopped), one per message: the clock time,
+  since the call began (or since the last recording stopped; at most the last 500 before Record,
+  and every line during the recording), one per message: the clock time,
   the place in the recording (`00:01:23`, or `before` for a line sent before Record), the name
   and the text.
 - `<time>-<name>.srt` for each session: what that person said, from speech to text (the model
@@ -1074,7 +1106,7 @@ recording with sharp peaks still reaches the target. It runs after Clean Audio a
 before the multitrack WAV, the mono mix and the subtitles are made, so they all use the evened
 recordings, and each person's Noise Gate level moves with their recording, so it still sits as
 far under the voice. A very quiet recording (someone who stayed muted) is turned up by at most
-24 dB, so room noise does not become as loud as speech. Only each `<time>-<name>.wav` (and the mono mix) is changed, never a backup and never the live call. A recording with no sound in it is left as it is.
+24 dB, so room noise does not become as loud as speech. Only each `<time>-<name>.wav` (and the mono mix) is changed, never a backup and never the live call. A recording with no sound in it is left as it is; one too short to measure (under 0.4 s) keeps its level but still has its peaks held at or under -1 dBTP.
 The steps after the call (the copies, Clean Audio, the Noise Gate and Compression, Normalize
 Loudness, the multitrack and the mono mix) write to `aivoicetools.log` in the app's data folder
 (on Windows `%APPDATA%\aiVoiceTools\data\aivoicetools.log`), in lines starting with `call:`:
@@ -1084,6 +1116,29 @@ levels too.
 The subtitles are made after Hang up opens, so the call can end while they are being made; the
 Call tab says when they are saved. Without a speech-to-text model downloaded, the WAVs are saved
 and the tab says why there are no subtitles.
+
+**LiveStream**
+
+**LiveStream** (off to start, at the bottom of the **Host a call** card) sends the call live to
+an Icecast server of your own while you host: your voice and everyone you hear, mixed to one
+mono track, as MP3 (128 kbit/s, 48 kHz). Turn it on, then fill in the rows under it:
+
+- **Server**: the server's address and port, for example `stream.example.com:8000` (8000 when
+  no port is given). A whole address such as `http://stream.example.com:8000/live` also works.
+- **Mount**: where listeners find the stream, for example `/live`.
+- **Username**: the server's source login, `source` unless the server set another.
+- **Password**: the server's source password.
+
+The light beside the switch is green while the stream is going out, orange while it connects,
+and red when it is not streaming, with the reason under the switch (a wrong password, a mount
+point already in use, a server that cannot be reached). The stream starts once your call is
+open and stops when Host is turned off or LiveStream is switched off. If the connection drops,
+the app tries again by itself, waiting a little longer after each failed try (up to 30 s).
+The call itself never waits on the stream: when the connection is too slow, sound is left out
+of the stream, never out of the call. While you type in a box, the stream keeps its old
+settings; it moves to the new ones when you click away. Listeners hear the call about as you
+do, with each guest's Noise Gate, Volume and Compression; muted voices are silent there too.
+See [LiveStream to an Icecast server](#livestream-to-an-icecast-server) for the details.
 
 **Sound cards**
 
@@ -1097,6 +1152,77 @@ another sample rate or more channels are turned into 48 kHz mono.
 If the microphone or headphones in use are unplugged during a call, the call goes on with the
 system's default and the You card says so in orange; once the chosen card is plugged in again,
 the call goes back to it. Calls send 48 kHz mono voice, encoded with Opus.
+
+## Audiobooks
+
+The **Audiobook** tab turns a book into an audiobook.
+
+- **Book:** **Open book** takes an EPUB (`.epub`) or a plain-text file (`.txt`). The tab shows
+  the title, author, number of chapters and about how long the book will take to hear.
+  - **EPUB:** the chapters come from the book's table of contents. The title, author and cover
+    are read from the book. A book with DRM copy protection (Adobe, Apple or Readium LCP, or
+    encrypted text) is refused with "This book is copy-protected, so aiVoiceTools can't read it.
+    Use a DRM-free copy." The protection is never removed. Scrambled fonts alone are not copy
+    protection, so those books open.
+  - **Text:** a line such as `Chapter 1`, `CHAPTER XIV. The End`, `Chapter twenty-one`,
+    `Prologue` or `# Any title` starts a chapter. Hard-wrapped lines are joined into paragraphs,
+    and UTF-8, UTF-16 and Windows-1252 files all read correctly. Voice tags such as
+    `[voice1=Calm narrator]` work as they do in typed text.
+  - Text before the first chapter becomes an **Intro** file. A contents list or a short part
+    page is read with its neighbor instead of making a file of its own.
+  - The Project Gutenberg header, license and `[Illustration]` marks are left out.
+  - **Footnotes and endnotes are skipped**, along with the marks that point to them.
+- **Voice:** pick the saved voice the book is read in from the list. It starts as the Speak
+  tab's saved voice, and picking one here doesn't change the Speak tab (so a long book keeps its
+  voice while you use Speak for other things). Audiobooks use saved voices only: a designed
+  voice has to be saved on the Voices tab first. Speed and delivery come from the Speak tab,
+  and the Settings sound chain (Noise Gate, Compression, Normalize speech) applies.
+- **Output:**
+  - **Format:** **MP3** or **M4B**.
+    - **MP3:** made with the app's own encoder, mono, 64 kbit/s. Each file carries the chapter
+      title, author, book title, track number and cover. Plays anywhere.
+    - **M4B:** one audiobook file named after the book, with chapters that audiobook players
+      show (both the Apple style and the style most other players read), the title, author and
+      cover, and the "Audiobook" mark that tells players to keep your place. AAC-LC, mono,
+      64 kbit/s (96 kbit/s on Windows, the lowest its encoder takes), so it is smaller than the
+      MP3s at the same quality. Each chapter is first saved as an `.aac` file, so a stopped
+      book goes on at its next chapter; when the last chapter is made they are put in the book
+      and the `.aac` files are removed. macOS and Windows use their own AAC encoder. On Linux
+      M4B needs ffmpeg: if it is missing, the tab shows the command that installs it, with
+      **Copy** and **Check again** (see
+      [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg)).
+    - A book started in one format is made in that format; switching format starts a new book
+      in its own folder.
+  - **Chapters** (MP3 only, on by default): one MP3 per chapter, named `01 Chapter 1.mp3` and so on.
+    Off: once every chapter is made they are joined into one MP3 named after the book, with
+    chapter marks that players show, and the chapter files are removed.
+  - **Folder:** each book gets a folder named after it, in the save folder (Settings) at first.
+    **Change…** picks another folder for audiobooks only; **Use save folder** goes back.
+- **Checks:**
+  - **Verify audio** (on by default): each piece (a sentence or a few) is written down with
+    speech to text and compared with the book, word by word. Up to one word in ten may differ
+    (at least one), and numbers written as digits may be heard as words. A piece that differs
+    more is made again, up to 3 times. If it still differs, the book pauses with a **Check this
+    piece** card that shows the text and what was heard:
+    - **Edit and retry:** fix the text (for example spell out a name the way it sounds) and the
+      piece is made again.
+    - **Keep anyway:** keep the last take and go on.
+    - **End here:** stop the book. Finished chapters are kept and this chapter is made again
+      next time.
+  - Verify audio makes a book slower (each piece is also transcribed) and needs a
+    speech-to-text model, downloaded once on the Transcribe tab. The speech-to-text model stays
+    loaded beside the voice model while the book is made. When the book ends, the message says
+    how many pieces were checked and made again.
+- **Make** (the green button in the bottom bar) starts. **Now reading** shows the chapter being
+  spoken, its text, how many chapters are made, about how long is left, and the speed: how many seconds of
+  audio are made per second (for example `Speed 1.9x`: a 1-hour book takes about 32 minutes).
+  Time spent waiting on a Verify audio pause is not counted. While one chapter is
+  spoken, the one before it is turned into MP3 and its WAV removed.
+- **Stopping and going on:** **Stop**, closing the app or a crash keeps every finished chapter.
+  The book stays open in the tab (also after a restart), and **Make** goes on at the next
+  chapter; the chapter that was being spoken is made again from its start. Progress is kept in
+  `audiobook-progress.json` in the book's folder. A book file that changed starts over in a new
+  folder.
 
 ## Settings
 
@@ -1193,7 +1319,8 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
 
   The levels are fixed, apart from the opening point following a soft voice down. The local
   API's PCM stream, which cannot look ahead, is gated as it goes, opening at -45 dBFS with the
-  same 12 dB slope, 5 ms opening and 60 ms fade. Speech the window plays live as it is made is
+  same 5 ms opening and 60 ms fade, but like a call's gate it is fully closed 6 dB under that
+  level (3 dB under keeps half). Speech the window plays live as it is made is
   left as it is. Saved WAV files are dithered, and each trimmed subtitle
   take fades in and out over 10 ms, so quiet ends never stop abruptly.
 - **Compression** (in Sound, below Noise Gate, off by default): a gentle compressor on all
@@ -1236,7 +1363,8 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   then a look-ahead true-peak limiter (about 2 ms ahead, letting go over 80 ms) holds the peaks at
   or under -1 dBTP, and what it takes off is measured and made up. Very quiet speech is turned up
   by at most 24 dB; a file
-  with no sound in it is left as it is. It runs last, after Noise Gate and Compression.
+  with no sound in it is left as it is, and one too short to measure (under 0.4 s) keeps its level
+  but still has its peaks held at or under -1 dBTP. It runs last, after Noise Gate and Compression.
   - **The local API's PCM stream** cannot be measured before it is sent, so it gets one steady
     gain from the voice's loudness, learned from that voice's earlier streams (kept in
     `stream-loudness.json` in the voices folder, by voice and Compression setting). A voice with
@@ -1272,11 +1400,17 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   next launch. MOSS-TTS 1.5 was removed in 0.4.0; see
   [the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15). With MOSS the
   list shows its three sizes instead, each with its room on disk and Download, Use and Delete:
-  **Small (plain 4-bit)**, made on this computer from the 8-bit file (or from a 16-bit one
-  already here) with progress and Cancel; **Standard (8-bit)**, downloaded as published; and
-  **Full precision (16-bit)**, made on this computer from the published full-precision weights.
+  **Small (plain 4-bit)**, **Standard (8-bit)** and **Full precision (16-bit)**. Every size,
+  and the audio file they share (the codec and the local block), is made on this computer from
+  the weights OpenMOSS publishes, with progress and Cancel: the app downloads the
+  MOSS-TTS-Local weights (9.1 GB) and, the first time, the MOSS-Audio-Tokenizer-v2 codec
+  (8.5 GB), builds the files, and then deletes what it downloaded. A first download therefore
+  needs about 22 GB free while it runs and leaves 9.1 GB (Standard) on disk. Small is made from
+  a 16-bit or 8-bit backbone already here, with nothing downloaded. Files downloaded by
+  versions before 0.5.13 (converted by someone else) hold the same numbers and keep working:
+  nothing is downloaded or made again.
   MOSS picks its size by itself: Standard on a GPU with 11 GB of memory or more, Small
-  otherwise, and downloads (or, for Small, makes) that size with no click; the help line above
+  otherwise, and makes that size with no click; the help line above
   the sizes names the GPU's memory and the size picked. Until the picked size is here, a size
   already downloaded goes on speaking. **Download** on another size switches to it once it is
   here, with no Use click; **Use** switches between sizes already downloaded. A saved size is
@@ -1330,8 +1464,11 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   on this engine" with the reason, until it loads or is deleted. Each row names the precision,
   the size and the publisher, such as "16-bit · 6.3 GB · HoppouAI" (a 16-bit file always says
   16-bit), with Download, Use and Delete; click Download, then Use when it has finished. While
-  the **HQ8-bit** switch is on, an "HQ8-bit · 6.3 GB · aiVoiceTools Gen" row comes first and the
-  others move down one; each row's Use picks exactly that model. A file has one row: when
+  the **HQ8-bit** switch is on, an "HQ8-bit · 5.6 GB in memory · aiVoiceTools Gen" row comes first and the
+  others move down one. It is the 16-bit download it is made from, with its depth decoder (and,
+  on the C++ engine, its two embedding tables) made 8-bit as it loads, so it shows the memory the
+  loaded model takes, read from the files; before the 16-bit file is downloaded it says "from
+  6.3 GB download". Each row's Use picks exactly that model; each row's Use picks exactly that model. A file has one row: when
   Hugging Face has a newer revision of the file in use, its row says so and offers **Update**
   (then **Use newer** once it is downloaded). Models the app makes itself (HQ8-bit, MOSS Small and Full precision)
   show "aiVoiceTools Gen" as their source.
@@ -1410,6 +1547,9 @@ folders. Requests from other web pages are refused.
 - The local API's program key, while the Local API is on:
   `~/Library/Application Support/aiVoiceTools/api-key.txt` (see
   [Keys for the local API](#keys-for-the-local-api))
+- The LiveStream password, once typed:
+  `~/Library/Application Support/aiVoiceTools/livestream-password.txt`, readable by you only
+  (see [LiveStream to an Icecast server](#livestream-to-an-icecast-server))
 
 To remove the app completely, delete it from Applications and delete the
 `~/Library/Application Support/aiVoiceTools` folder.
@@ -1814,11 +1954,11 @@ The tools:
 |------|--------------|---------------------|
 | `speak` | Speaks text and saves a WAV in the save folder; answers its path and length in seconds. Voice tags and pace and pause tags work. | `text`*, `voice`, `instruction`, `seed`, `speed` (0.5 to 2), `play`, `agent` |
 | `list_voices` | The voices `speak` can use, the app's defaults, and each agent's voice. | none |
-| `transcribe` | Writes down an audio file on this computer (WAV, MP3, FLAC, Ogg Vorbis), or translates it to English. | `path`*, `language`, `translate`, `format` (`text`, `json`, `verbose_json`, `srt`, `vtt`), `speakers`, `agent` |
+| `transcribe` | Writes down an audio file on this computer (WAV, MP3, FLAC, Ogg Vorbis, up to 512 MB), or translates it to English. Needs the program key. | `path`*, `language`, `translate`, `format` (`text`, `json`, `verbose_json`, `srt`, `vtt`), `speakers`, `agent` |
 | `listen` | Waits for the next phrase Record hears and answers its text. One agent at a time is on the line. | `timeout` (1 to 3600 s, 60 by default), `agent` |
 | `design_voice` | Makes a voice from a description and seed and speaks a line in it (a WAV path). With no seed, a new random one each time, named in the answer. | `instruction`*, `seed`, `text`, `agent` |
 | `save_voice` | Keeps a voice: a description with its seed, or a clip on this computer with its exact transcript and a name. Needs the program key. | `instruction` + `seed`, or `clip_path` + `transcript` + `name`; `agent` |
-| `check_health` | The version, whether speech can be made now (and why not), whether a call has the GPU, and the save folder. | none |
+| `check_health` | The version, whether speech can be made now (and why not), whether a call has the GPU, and (with the program key) the save folder. | none |
 
 - **Audio comes back as a file path**, in the app's save folder, so an agent can open or send it.
   A tool's answer has the text for the agent and the same facts as structured fields.
@@ -1828,10 +1968,10 @@ The tools:
   a voice since deleted, the app's own. An agent's name is the `agent` field, else the
   `X-Program` header, else the client name it gave when it connected (letters, digits, `-` and
   `_`; other characters become `_`).
-- **Keys as today:** every tool works without a key except `save_voice`, which needs the program
-  key in the `X-AVT-Key` header of the MCP connection (see
-  [Keys for the local API](#keys-for-the-local-api)). Without it the tool answers that it needs a
-  key.
+- **Keys:** every tool works without a key except `save_voice` and `transcribe` (both read a file
+  on this computer by its path), which need the program key in the `X-AVT-Key` header of the MCP
+  connection (see [Keys for the local API](#keys-for-the-local-api)). Without it the tool answers
+  that it needs a key, and `check_health` leaves out the save folder.
 - **Errors:** a tool that fails answers its reason as text, marked as an error, so the agent can
   read it and try again (for example a file that cannot be read, a voice that does not exist, or
   "aiVoiceTools is on a call"). Protocol mistakes get JSON-RPC errors: -32700 not JSON, -32600 a
@@ -1897,7 +2037,8 @@ The program key does everything the web page's calls do, except three things tha
 and its web page can do (403 with the program key):
 
 - press a **Call** tab button (Host, Join, Call Remote, Record, mute, rename, sound),
-- change a call setting (the call's name, microphone, speakers and own port),
+- change a call setting (any setting named `call_...`: the call's name, microphone, speakers,
+  seats, own port, recording and mixing),
 - turn **Record** on (turning it off works).
 
 With the program key, the call's address in `GET /v1/app/state` is empty (`null`), since it holds
@@ -2037,13 +2178,76 @@ port in Settings, since both use 8765 otherwise. For example, in PowerShell:
 for that PowerShell window); on a Mac:
 `AIVOICETOOLS_HOME=~/test-home /Applications/aiVoiceTools.app/Contents/MacOS/aivoicetools`.
 
+### LiveStream to an Icecast server
+
+LiveStream sends the call to an Icecast server you run or rent; the app never runs a server
+itself. It connects the way Icecast 2.4 and later expect a source: an HTTP `PUT` to the mount
+point with your username and password (Basic login), `Content-Type: audio/mpeg` and these
+stream details:
+
+- `ice-name`: the app's name and "LiveStream"
+- `ice-public: 0`, so the server does not list the stream in public directories
+- `ice-audio-info`: 1 channel, 48000 Hz, 128 kbit/s
+
+If the server does not take `PUT` (an older Icecast), the app tries the older `SOURCE` request
+once. Only plain connections are made (no `https`), so use the server's plain source port,
+usually 8000. On the server, the source password is `<source-password>` in `icecast.xml`, or a
+`<mount>` of its own with `<username>` and `<password>` for one mount point only.
+
+What goes out is the same mix you hear plus your own voice as the others hear it, so it is
+mono 48 kHz like the call, encoded as MP3 by the app's own encoder at 128 kbit/s. When the app
+has nothing new to send for a moment (a headphone card was lost), it sends silence, so the
+server keeps the stream open.
+
+The password is kept in `livestream-password.txt` in the app's data folder, readable by your
+user only; it is never in the settings file and never written to the log. Emptying the
+Password box deletes the file. Each connect, drop and retry is written to `aivoicetools.log`
+(in lines starting with `call:`): problems always, the rest with Settings > **Debug log** on.
+
+### M4B on Linux needs ffmpeg
+
+On Linux, aiVoiceTools uses your installed ffmpeg to encode the AAC audio of M4B audiobooks.
+This is for licensing reasons, not technical ones: AAC is a patent-licensed format. macOS and
+Windows include a licensed AAC encoder, and aiVoiceTools uses that on those systems. Linux
+doesn't include one we can ship, so the app runs the ffmpeg you install as a separate program
+(it is never built into or shipped with the app, and the app never installs it). ffmpeg is not
+used on Mac or Windows. MP3 and WAV output never need ffmpeg.
+
+If ffmpeg is missing, M4B shows the command for your system with a **Copy** button; run it in a
+terminal, then press **Check again**.
+
+Ubuntu, Debian, Linux Mint, Pop!_OS:
+
+```
+sudo apt install ffmpeg
+```
+
+Fedora (its own `ffmpeg-free` has no AAC encoder; this installs the full ffmpeg from RPM
+Fusion):
+
+```
+sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm && sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+```
+
+Arch, Manjaro:
+
+```
+sudo pacman -S ffmpeg
+```
+
+openSUSE (the Packman repository may be needed for AAC):
+
+```
+sudo zypper install ffmpeg
+```
+
+Other systems: install ffmpeg with your package manager, or see
+https://ffmpeg.org/download.html. The app checks that `ffmpeg -encoders` lists `aac`.
+
 ## Future features
 
 Planned for later, not in the app yet.
 
-- **Audiobook tab:** turns a TXT or EPUB file (without DRM) into an audiobook, one file per
-  chapter, with a narrower Speak tab beside it. M4B output (64 kbit/s mono) comes after the tab;
-  on Linux it uses the ffmpeg you have installed (the app never installs it).
 - **IPv6 calls:** Host would listen on IPv6 as well as IPv4 and show both addresses, so a guest
   can paste either. With IPv6 there is no address sharing (NAT), so more computers could host,
   but most home routers and phone carriers block incoming IPv6 until it is allowed. IPv4 stays
@@ -2067,10 +2271,10 @@ in Credits below.
   [license](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE) for you to accept
   first. Its audio tokenizer is based on Qwen3-TTS by the Alibaba Qwen Team (Apache License 2.0).
 - **Voice model:** [MOSS-TTS-Local 1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5)
-  by the OpenMOSS team ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)), with
-  the 8-bit backbone and codec as GGUF files converted by
-  [ilintar](https://huggingface.co/ilintar/moss-tts-local-gguf) (Apache License 2.0). The weights
-  are not part of the app: you download them when you choose it. Its engine is our own, written
+  and its codec [MOSS-Audio-Tokenizer-v2](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-v2),
+  by the OpenMOSS team ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)). Every
+  size is made on your computer from the weights OpenMOSS publishes. The weights are not part of
+  the app: you download them when you choose it. Its engine is our own, written
   for aiVoiceTools in Rust on ggml after the published design.
 - **Inference engine:** [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) by
   HoppouAI (Apache License 2.0), included with aiVoiceTools changes (see
