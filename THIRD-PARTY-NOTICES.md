@@ -10,11 +10,12 @@ On the Mac, `mlx-sys` also brings in mlx-c and what it builds with: MLX by Apple
 
 The voice, transcription, speech detection and voice isolation models are not part of the download. The app fetches them the first time they are needed, and their licenses are listed under Credits in the [README](README.md#credits). Their notices are below.
 
-This list is for aiVoiceTools 0.5.13 and has 490 entries.
+This list is for aiVoiceTools 0.6.0 and has 491 entries.
 
 | Component | Version | License | Used on |
 |---|---|---|---|
 | Breeze-TTS-2.cpp by HoppouAI |  | Apache-2.0 | Mac, Windows, Linux |
+| CUDA runtime and cuBLAS (cublas64_12.dll, cublasLt64_12.dll on Windows; libcublas.so.12, libcublasLt.so.12 on Linux) by NVIDIA Corporation |  | NVIDIA CUDA Toolkit End User License Agreement; these files are redistributable under its Attachment A. | Windows and Linux (CUDA builds) |
 | ggml |  | MIT | Mac, Windows, Linux |
 | Vulkan-Headers and Vulkan-Hpp by The Khronos Group |  | Apache-2.0 OR MIT | Windows, Linux |
 | SPIRV-Headers by The Khronos Group |  | MIT | Windows, Linux |
@@ -522,6 +523,20 @@ aiVoiceTools includes Breeze-TTS-2.cpp by HoppouAI (Apache License 2.0) from com
 - On Windows, the Vulkan backend is skipped when no Vulkan driver is present, and the shader tool builds in short folders.
 - A Vulkan kernel for the Mamba-1 selective scan was added.
 - The server's MP3 encoder build steps were removed.
+- On AMD's own driver (Windows), a dedicated Radeon card keeps every buffer in its own memory instead of system memory the card reads over PCIe; `GGML_VK_ALLOW_HOST_VISIBLE_VIDMEM` turns this off.
+- The GPU list names each card once, even when two backends reach it (an NVIDIA card through CUDA and Vulkan in a CUDA build), and every engine uses the same list.
+
+## Cohere Transcribe 2 notice
+
+The Cohere 2B and Cohere Nano speech-to-text models are downloaded by the app when you choose them; they are not part of the download. aiVoiceTools runs them with its own engine, written in Rust on ggml from Cohere's published model description; no Cohere source code is included.
+
+```
+Cohere Transcribe 2 by Cohere, Apache 2.0.
+Cohere Transcribe 2.0 and Cohere Transcribe 2.0 Nano were developed by Cohere and Cohere Labs
+and are published under the Apache License, Version 2.0:
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+```
 
 ## Inworld SAVA notice
 

@@ -443,14 +443,14 @@ The same form OpenAI's audio API takes: `multipart/form-data` with the audio as 
 
 A speech-to-text model must be downloaded first, on the app's **Transcribe** tab (or the web page's). `GET /v1/stt/models` shows which ones are there.
 
-`/v1/audio/translations` takes the same form and writes the speech in English. Large v3 Turbo cannot translate; use Large v3 Translate, Small or Base for that (409 otherwise).
+`/v1/audio/translations` takes the same form and writes the speech in English. Large v3 Turbo cannot translate; use Large v3 Translate for that (409 otherwise).
 
 ### 5.1 Fields
 
 | Field                       | Meaning                                                                                                                                                                                                                                                                      |
 |-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `file`                      | The audio, **required**.                                                                                                                                                                                                                                                     |
-| `model`                     | `openai/whisper-large-v3-turbo`, `openai/whisper-large-v3`, `openai/whisper-small`, `openai/whisper-base`, or a short name such as `large-v3-turbo` or `small`. Anything else (`whisper-1` included) uses the app's chosen model: Large v3 Turbo on a GPU, Small on the CPU. |
+| `model`                     | Which model writes it down: `openai/whisper-large-v3-turbo`, `openai/whisper-large-v3`, `CohereLabs/cohere-transcribe-2.0`, `CohereLabs/cohere-transcribe-2.0-nano`, or a short name: `turbo` (or `large-v3-turbo`), `large-v3`, `cohere-2b` or `cohere-nano`. It must be downloaded (`GET /v1/stt/models` says which are; 409 otherwise). Anything else (`whisper-1` included) uses the Transcribe tab's **Speech model**: Large v3 Turbo unless another is chosen (a model already downloaded when Large v3 Turbo is not). Cohere writes ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi and zh and does not translate: a request in another language, or a translation, is made by a downloaded Whisper model (409 when none is downloaded). With no `language`, a Cohere transcript's `language` is empty unless the script tells it (ja, zh, ko, ar, el). |
 | `language`                  | A code such as `en`, `de`, `ja`; detected when left out. Not used for translations.                                                                                                                                                                                          |
 | `prompt`                    | Words likely to come up (names, terms), given to the model as earlier text.                                                                                                                                                                                                  |
 | `response_format`           | `json` (the default): `{"text": "..."}`. `verbose_json`: language, duration, segments with times and scores, and `words` with word timings. `text`: plain text. `srt` or `vtt`: subtitles.                                                                                   |
@@ -473,7 +473,7 @@ curl -s http://127.0.0.1:8765/v1/audio/transcriptions \
 
 # translate German speech into English text
 curl -s http://127.0.0.1:8765/v1/audio/translations \
-  -F file=@german.mp3 -F model=small -F response_format=text
+  -F file=@german.mp3 -F model=cohere-nano -F response_format=text
 ```
 
 Python with `requests`:
@@ -511,7 +511,7 @@ Transcripts are made one at a time. The model loads on the first request (a few 
 
 Since 0.3.5 the app shows LiveChat as the red **Record** button on the Transcribe tab. The API keeps the LiveChat name in its paths, fields and messages, so programs written for it keep working.
 
-Turn on **LiveChat** on the Transcribe tab (in the window or the web page) and choose the input in **Listen to**: a microphone, a virtual device, or `System sound: <output>` for what the computer plays (Windows, and macOS 14.6 or later with Screen & System Audio Recording access). The app then writes down what it hears, one phrase at a time. A phrase ends after a pause: **Pause** on the LiveChat row (0.65 seconds by default, about what a voice assistant waits; 0.5 to 3), so a short breath mid-sentence does not end it (raise it if you pause longer while thinking); a phrase without a pause is cut at its quietest moment at 25 seconds. It uses the Transcribe tab's language, and Large v3 Turbo unless **Speech model** in Record's Input card names another (Small writes each phrase sooner); since 0.3.36 it no longer follows the model for files. **Volume**, **Noise Gate** and **Compression** in the same card shape the input before it is written down, as a call's microphone row does, and change while recording too. While the app plays speech (from the window, the page, or `/v1/audio/speech` with `"play": true`), and for half a second after, the microphone is not heard, so a program talking through the app does not hear itself.
+Turn on **LiveChat** on the Transcribe tab (in the window or the web page) and choose the input in **Listen to**: a microphone, a virtual device, or `System sound: <output>` for what the computer plays (Windows, and macOS 14.6 or later with Screen & System Audio Recording access). The app then writes down what it hears, one phrase at a time. A phrase ends after a pause: **Pause** on the LiveChat row (0.65 seconds by default, about what a voice assistant waits; 0.5 to 3), so a short breath mid-sentence does not end it (raise it if you pause longer while thinking); a phrase without a pause is cut at its quietest moment at 25 seconds. It uses the Transcribe tab's language, and Large v3 Turbo unless **Speech model** in Record's Input card names another (it lists the models downloaded on this computer; Cohere Nano writes each phrase sooner); since 0.3.36 it no longer follows the model for files. **Volume**, **Noise Gate** and **Compression** in the same card shape the input before it is written down, as a call's microphone row does, and change while recording too. While the app plays speech (from the window, the page, or `/v1/audio/speech` with `"play": true`), and for half a second after, the microphone is not heard, so a program talking through the app does not hear itself.
 
 A program asks for the next phrase with a long poll, naming itself in the `X-Program` header (or `?program=`):
 
@@ -607,7 +607,7 @@ data: {"type":"ended","reason":"LiveChat was turned off."}
 - **One app at a time** (0.3.4): the first app to connect has the stream until it disconnects; any other gets 409 `{"error": "The LiveChat stream is in use: ..."}`. Its place frees within about 5 seconds of disconnecting. While LiveChat is off the answer is also 409 (`{"error": "LiveChat is off: ..."}`), unless the stream follows. Listen with HTTP/1.1.
 - `?follow=true` connects at any time, LiveChat on or off, and stays connected: the first event is `{"type":"on","microphone":"..."}` or `{"type":"off","reason":"LiveChat is off."}`; when LiveChat is turned off the stream sends `off` (with the reason) instead of `ended` and stays open, and sends `on` when it is turned on again. `seq`, `phrase`, `start` and `end` start again from the beginning after each `on`. This is the way for an AI agent to stay connected and get what you say as soon as each phrase is written down. A following stream holds the one place while LiveChat is off too.
 - Following never turns LiveChat on: only the window's switch or the web page's (`POST /v1/page/live` with the page key, 2.2) does. One program at a time, on this computer only, can listen while the local API is on (it answers 127.0.0.1 only); the **Mic is on** light at the bottom of the window and the `listeners` count in the status show when the microphone is heard and how many apps listen. Turn the local API off to keep every other program away from LiveChat.
-- How soon a phrase arrives after the pause depends on the model and the machine: each phrase is one transcript (Whisper reads a 30-second window, however short the phrase). Small or Base answer sooner than Large v3 Turbo.
+- How soon a phrase arrives after the pause depends on the model and the machine: each phrase is one transcript (Whisper reads a 30-second window, however short the phrase). Cohere Nano answers sooner than Large v3 Turbo.
 
 Python, with no extra package:
 
@@ -658,16 +658,21 @@ Answer (shortened):
 ``` json
 {
   "models": [
-    {"id": "openai/whisper-large-v3-turbo", "name": "Large v3 Turbo", "note": "Best for a GPU: near Large v3, several times faster; cannot translate", "about_bytes": 1620000000, "downloaded": true},
-    {"id": "openai/whisper-small", "name": "Small", "note": "Best for the CPU", "about_bytes": 967000000, "downloaded": false}
+    {"id": "openai/whisper-large-v3-turbo", "name": "Large v3 Turbo", "note": "Best for a GPU: near Large v3, several times faster; cannot translate", "engine": "whisper", "translates": false, "about_bytes": 1620000000, "downloaded": true},
+    {"id": "openai/whisper-large-v3", "name": "Large v3 Translate", "note": "Most accurate, slowest; can translate into English", "engine": "whisper", "translates": true, "about_bytes": 3090000000, "downloaded": false},
+    {"id": "CohereLabs/cohere-transcribe-2.0-nano", "name": "Cohere Nano", "note": "Small and quick, 14 languages, writes nothing for silence; cannot translate", "engine": "cohere", "translates": false, "about_bytes": 915000000, "downloaded": true}
   ],
   "default": "openai/whisper-large-v3-turbo",
+  "in_use": "CohereLabs/cohere-transcribe-2.0-nano",
+  "cohere_languages": ["ar", "de", "el", "en", "..."],
   "loaded": {"folder": "openai/whisper-large-v3-turbo", "device": "..."},
   "waiting": 0,
   "download": null,
   "languages": ["en", "zh", "de", "..."]
 }
 ```
+
+`default` is the model used when nothing is chosen: Large v3 Turbo (a model already downloaded when Large v3 Turbo is not). `in_use` is the model a request that names none uses now: the Transcribe tab's **Speech model** (`stt.model` in the settings call; `null` is the default). Pick a model per request with `model`. Both Cohere models download by themselves after install; Large v3 Translate downloads from the Transcribe tab (or the page call `POST /v1/page/stt/download`, below).
 
 ------------------------------------------------------------------------
 
@@ -697,8 +702,21 @@ The 503 messages for speech:
 | `The voice model's license has not been accepted yet. Set up the voice model first.`              | Open the window once and accept the license (1.2).                  |
 | `The voice model is loading.` / `The speech engine is not ready; the voice model may be loading.` | Wait a few seconds and try again.                                   |
 | `Speech was stopped in the app.`                                                                  | Someone pressed Stop in the window or page.                         |
+| `Busy: the Audiobook tab is making a book...` (`"busy": "audiobook"`, header `Retry-After: 60`)  | Try again after `Retry-After` seconds (see below).                  |
 
 Speech requests are made one at a time, after any speech the window is making; up to 4 can wait on the line at once.
+
+**Busy while a book is made.** While the **Audiobook** tab is making a book, from **Make** until its last file is written or **Stop** is pressed (the pauses between chapters included), the book has the voice model and speech to text to itself. Every call that would use them answers **503 at once**, never waiting in line behind the book:
+
+```
+HTTP/1.1 503 Service Unavailable
+Retry-After: 60
+Content-Type: application/json
+
+{"error": "Busy: the Audiobook tab is making a book, which has the voice model and speech to text to itself. Try again after Retry-After seconds; the API answers again once the book is done or stopped.", "busy": "audiobook", "retry_after": 60}
+```
+
+That covers `POST /v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/audio/translations`, `GET /v1/listen`, and the web page's calls that try, keep or save a voice, speak or remake subtitles, change the model (`/v1/app/model`, `/v1/app/moss`) or turn LiveChat on. The MCP tools and the ElevenLabs-compatible calls that use them fail the same way (ElevenLabs: 503 `unavailable`). Calls that only tell still answer: `GET /v1/voices`, `/v1/stt/models`, `/v1/app/state`, `/openapi.json`, and the MCP `check_health` tool, whose `book_on` is `true` meanwhile. A script should wait `Retry-After` seconds and ask again. A request already running when the book starts finishes first; a transcript waiting for the GPU is answered busy as soon as the book starts.
 
 ------------------------------------------------------------------------
 
@@ -1191,7 +1209,7 @@ Answers `path`, `seconds`, `instruction` and `seed`. Try seeds until one sounds 
 
 Fails while another voice is being saved, on a model that cannot clone, or with the save call's reason.
 
-**`check_health`**: no fields. Answers `version`, `ready` (speech can be made now), `problem` (why not, or null), `call_on` and `save_folder`.
+**`check_health`**: no fields. Answers `version`, `ready` (speech can be made now), `problem` (why not, or null), `call_on`, `book_on` (the Audiobook tab is making a book; speech and transcripts answer busy until it is done) and `save_folder`.
 
 **Errors.** A tool that fails answers `isError: true` with its reason as text. Protocol errors are JSON-RPC errors: -32700 (the body is not JSON, status 400), -32600 (a batch, or not JSON-RPC 2.0, status 400), -32601 (an unknown method), -32602 (no tool name, or an unknown tool). Requests from another computer get 403, as every call does.
 
@@ -1237,6 +1255,6 @@ Errors are `{"detail": {"status": "...", "message": "..."}}`:
 | 404 | `voice_not_found`, `not_found` | No voice by that `voice_id`, or another path. |
 | 409 | `unavailable` | The app is on a call. |
 | 422 | `missing_text`, `invalid_output_format` | No `text`, or a format other than `wav_24000` and `pcm_24000`. |
-| 503 | `unavailable` | The model is loading or there is none. |
+| 503 | `unavailable` | The model is loading or there is none, or the Audiobook tab is making a book (try again later). |
 
 The program name shown in the API tab is the `X-Program` header, or `elevenlabs`.

@@ -44,10 +44,12 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
   - [Keys for the local API](#keys-for-the-local-api)
   - [MOSS-TTS-Local 1.5 and the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15)
   - [Model speed on a Mac](#model-speed-on-a-mac)
+  - [MOSS-TTS-Local speed on each GPU](#moss-tts-local-speed-on-each-gpu)
   - [GPU details and the log](#gpu-details-and-the-log)
   - [Running a second copy](#running-a-second-copy)
   - [LiveStream to an Icecast server](#livestream-to-an-icecast-server)
   - [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg)
+  - [Cohere Transcribe 2 models](#cohere-transcribe-2-models)
 - [Future features](#future-features)
 - [License](#license)
 - [Credits](#credits)
@@ -93,7 +95,8 @@ Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/
 - **Meters** for App Input and Browser Input show the app's sound before Mute, so they move while
   muted. A blinking **Call Record** light in the bottom row shows a call is being recorded, and
   **Open folder** opens the last recording again.
-- **New release files:** a zipped MSI for Windows and a deb for Linux. See [Install](#install).
+- **New release files:** a zipped MSI for Windows (Vulkan and CUDA) and a Vulkan and a CUDA deb
+  for Linux. See [Install](#install).
 - A [Future features](#future-features) list: the Audiobook tab and IPv6 calls.
 
 ## What's new in 0.5
@@ -143,32 +146,42 @@ The big changes since 0.3.0:
 
 ## Install
 
-Each release has three files (and `SHA256SUMS`, their SHA-256 checksums):
+Each release has five files (and `SHA256SUMS`, their SHA-256 checksums):
 
 | Computer | File |
 | --- | --- |
 | Mac (Apple silicon) | `aiVoiceTools-<version>-build-<n>.dmg` |
-| Windows (10 or 11, 64-bit) | `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` |
-| Linux (x86_64) | `aivoicetools-vulkan_<version>_amd64.deb` |
+| Windows, any recent graphics card | `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` |
+| Windows, NVIDIA graphics card | `aiVoiceTools-Setup-<version>-cuda-win-x64.zip` |
+| Linux, any recent graphics card | `aivoicetools-vulkan_<version>_amd64.deb` |
+| Linux, NVIDIA graphics card | `aivoicetools-cuda_<version>_amd64.deb` |
 
-The Windows and Linux builds use Vulkan, which works with any recent graphics card (AMD, Intel or
-NVIDIA) and on the CPU without one. Releases from 0.5.13 have no separate CUDA files.
+**Vulkan or CUDA?** Vulkan works with any recent graphics card (AMD, Intel or NVIDIA) and on the CPU
+without one. CUDA is for NVIDIA graphics cards only, and needs the NVIDIA driver installed: it does
+not start without it.
 
 **Mac:** open `aiVoiceTools-<version>-build-<n>.dmg` and drag **aiVoiceTools** into **Applications**. The app
 is signed with a Developer ID and notarized by Apple, so it opens like any other app.
 
-**Windows:** unzip `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip`, run the MSI inside and
+**Windows:** unzip `aiVoiceTools-Setup-<version>-vulkan-win-x64.zip` (any recent graphics card) or
+`aiVoiceTools-Setup-<version>-cuda-win-x64.zip` (an NVIDIA graphics card), run the MSI inside and
 approve the administrator prompt. It installs for all users and adds Start menu and desktop
-shortcuts and the firewall rule calls need. It replaces an earlier CUDA install.
+shortcuts and the firewall rule calls need. Installing one build replaces the other.
 
-**Linux** (x86_64, glibc 2.43 or newer): install the package with apt, which also installs the
-libraries it needs:
+**Linux** (x86_64, glibc 2.43 or newer): install the
+package with apt, which also installs the libraries it needs. Any recent graphics card:
 
 ```
 cd ~/Downloads; sudo apt install ./aivoicetools-vulkan_<version>_amd64.deb
 ```
 
-It replaces an earlier CUDA package if one is installed.
+An NVIDIA graphics card (needs NVIDIA's driver; the package carries the CUDA libraries it uses):
+
+```
+cd ~/Downloads; sudo apt install ./aivoicetools-cuda_<version>_amd64.deb
+```
+
+Installing one package replaces the other.
 
 **Audio devices for App Input and Browser Input (Mac and Windows):** the first time aiVoiceTools
 starts (after its license is accepted) it installs its own audio devices, **aiVT App Feed**, **aiVT
@@ -624,18 +637,29 @@ file plays while it is made, as typed text does.
 
 ## Transcribing speech
 
-The **Transcribe** tab writes speech down, with our own speech-to-text engine. Pick a model and
-download it once; **Default** is Large v3 Turbo on a GPU and Small on the CPU:
+The **Transcribe** tab writes speech down, with our own speech-to-text engines. Pick the model in
+**Speech model** (Use File) and download it once there; **Default** is Large v3 Turbo. Record has
+its own **Speech model** menu, which lists the models downloaded on this computer.
 
 | Model | Download | Good for |
 | --- | --- | --- |
-| Large v3 Turbo | 1.6 GB | A GPU: near Large v3, several times faster |
-| Large v3 Translate | 3.1 GB | The most accurate, the slowest; can translate into English |
-| Small | 970 MB | The CPU |
-| Base | 290 MB | The fastest, the least accurate |
+| Large v3 Turbo | 1.6 GB | The default: near Large v3, several times faster |
+| Large v3 Translate | 3.1 GB | Very accurate, the slowest; can translate into English |
+| Cohere 2B | 4.3 GB | The most accurate; about half as fast as Large v3 Turbo; best with a GPU |
+| Cohere Nano | 915 MB | Quick, close to Whisper's accuracy, and it writes nothing when no one speaks (good for subtitles) |
+
+Both Cohere models download by themselves after install (Nano first, one at a time; a model
+already on the computer is never fetched again; a download that is cancelled or fails tries again
+at the next launch). Call subtitles, Audiobook **Verify audio** and API requests that name no
+model use the Transcribe tab's **Speech model**.
+
+Cohere writes 14 languages (Arabic, German, Greek, English, Spanish, French, Italian, Japanese,
+Korean, Dutch, Polish, Portuguese, Vietnamese and Chinese) and does not translate. A transcript in
+another language, or Translate to English, is made by a downloaded Whisper model instead; see
+[Cohere Transcribe 2 models](#cohere-transcribe-2-models).
 
 The default model, **Whisper large-v3-turbo**, is made by OpenAI, released October 1, 2024,
-under the MIT license. All four models are OpenAI's Whisper models: the app downloads OpenAI's own
+under the MIT license. Both Large v3 models are OpenAI's Whisper models: the app downloads OpenAI's own
 published weights from Hugging Face (for example `openai/whisper-large-v3-turbo`: its
 `model.safetensors`, `config.json`, `generation_config.json` and `tokenizer.json`), not a copy
 converted by someone else, and reads them with our own engine.
@@ -669,7 +693,7 @@ GPU light on the bottom bar is green and says **GPU in use** (or **CPU in use** 
 the CPU).
 
 - **Translate to English** writes the speech in English, whatever language it is in. Large v3
-  Turbo was not trained to translate; choose Large v3 Translate, Small or Base for it.
+  Turbo was not trained to translate; choose Large v3 Translate for it.
 - **Clean voice** cleans the file's audio before it is transcribed: the Voice Isolator model keeps
   the voices and removes background noise, music and echo. The model (256 MB) downloads into the
   models folder the first time. It is quick on a GPU; on the CPU it takes several times as long
@@ -1027,7 +1051,14 @@ in (48 kHz, 24-bit mono WAV), silent while muted, straight to `<time>-<name>-bac
 is never changed afterwards for any reason; someone who joins during
 the recording is recorded from then on. The host's computer also keeps a copy of each guest as
 heard in the call ("call copy"), in case a guest's own recording never arrives; it stays after
-the guest's own recording is in, to compare or delete by hand. Each recording's files go in a
+the guest's own recording is in, to compare or delete by hand. Each guest's computer keeps both
+sides of the call too: its own `<time>-<name>-backup.wav`, which stays after it is sent to the
+host, and `<time>-<name>-incoming.wav`, the call as that guest heard it (the host, App Input,
+Browser Input, local guests and the other guests, mixed as they played there; 48 kHz 24-bit
+mono). The incoming copy is the ordinary call sound the guest already gets, not a better copy
+sent for it, so it sounds like the call did; it is a backup only and is not sent anywhere. App
+Input, Browser Input and a guest seat on the host's own computer make no incoming copy, since the
+host's folder already has everything. Each recording's files go in a
 folder of their own inside the save folder, named after when the recording started
 (`2026-11-25 06-10-00`); on the Call tab, **Open folder** opens the last recording's folder.
 
@@ -1056,7 +1087,10 @@ recording started):
 - `<time>-<name>-backup.wav` for each session (the host, every guest, App Input and Browser
   Input): its microphone as recorded, with no Volume, Noise Gate or Compression (only the
   High-pass filter, when it is on in Settings). It is written once and never changed: every
-  other file below is made from it;
+  other file below is made from it. A guest whose name has letters outside plain ASCII
+  (accents, Korean and so on) also has its session number in its file names, such as
+  `<time>-<name> 3-backup.wav`, since macOS treats differently written forms of a letter as
+  one file name;
 - `<time>-<name>.wav` for each session: the finished voice. It starts as a copy of its backup (a
   file of its own, never read-only even when the backup is), then Clean Audio (when on), that
   session's Noise Gate and Compression as they were during the recording, and Normalize Loudness
@@ -1195,13 +1229,18 @@ The **Audiobook** tab turns a book into an audiobook.
       in its own folder.
   - **Chapters** (MP3 only, on by default): one MP3 per chapter, named `01 Chapter 1.mp3` and so on.
     Off: once every chapter is made they are joined into one MP3 named after the book, with
-    chapter marks that players show, and the chapter files are removed.
+    chapter marks that players show, and the chapter files are removed. A book whose name
+    would be a chapter's file name too (a book called `01 Intro` with a first chapter `Intro`)
+    gets ` (book)` added, so the book never replaces a chapter.
   - **Folder:** each book gets a folder named after it, in the save folder (Settings) at first.
     **Change…** picks another folder for audiobooks only; **Use save folder** goes back.
 - **Checks:**
   - **Verify audio** (on by default): each piece (a sentence or a few) is written down with
     speech to text and compared with the book, word by word. Up to one word in ten may differ
-    (at least one), and numbers written as digits may be heard as words. A piece that differs
+    (at least one), and numbers written as digits may be heard as words. Speech to text's own
+    spellings count as the same word: capitals, punctuation, hyphens and apostrophes
+    ("e-book's" for "Ebooks"), one word heard as two or two as one ("e book", "everyone"), an
+    `s` more or less, and one letter off in a longer word ("color" for "colour"). A piece that differs
     more is made again, up to 3 times. If it still differs, the book pauses with a **Check this
     piece** card that shows the text and what was heard:
     - **Edit and retry:** fix the text (for example spell out a name the way it sounds) and the
@@ -1221,8 +1260,13 @@ The **Audiobook** tab turns a book into an audiobook.
 - **Stopping and going on:** **Stop**, closing the app or a crash keeps every finished chapter.
   The book stays open in the tab (also after a restart), and **Make** goes on at the next
   chapter; the chapter that was being spoken is made again from its start. Progress is kept in
-  `audiobook-progress.json` in the book's folder. A book file that changed starts over in a new
-  folder.
+  `audiobook-progress.json` in the book's folder. A book file that changed size starts over in
+  a new folder; an edit that keeps the size makes again only the finished chapters whose text
+  changed.
+- **The local API waits for the book:** while a book is being made, from **Make** to its end or
+  **Stop**, other programs' speech and transcript requests are answered busy at once (503 with
+  `Retry-After`), so nothing slips in between chapters. See
+  [Busy while a book is made](#busy-while-a-book-is-made).
 
 ## Settings
 
@@ -1486,7 +1530,7 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   separate from the local API's port: it takes calls from any address, carries only call
   traffic, and has no web page.
 - **License**: when the model license was accepted, and a link to it.
-- **About**: version, build and commit, and **Read the full guide online**, which opens this guide in your web browser.
+- **About**: version, build and commit; **Last Measured TTS Speed** (how many times faster than real time the last finished speech of 3 s or more was made, with the engine, GPU or CPU and the time; "Not measured yet" after the app starts); and **Read the full guide online**, which opens this guide in your web browser.
 
 ## Speaking a text file
 
@@ -1776,7 +1820,8 @@ Save and answers with its id in the `X-Take-Id` header.
 
 Errors answer with JSON `{"error": "..."}`: 400 for a bad body or an unknown voice, 403 for a
 caller from elsewhere, 415 when the body is not `application/json`, 429 when too many requests
-are waiting, 500 when speech cannot be saved or played, 503 while the model loads. A `pcm` answer
+are waiting, 500 when speech cannot be saved or played, 503 while the model loads or a book is
+being made (see below). A `pcm` answer
 has begun before its speech is made, so a failure after that only ends the stream early, and a
 file named in `X-Saved-As` may not be there.
 
@@ -1790,12 +1835,12 @@ curl -s http://127.0.0.1:8765/v1/audio/transcriptions -F file=@talk.mp3 -F respo
 ```
 
 `POST /v1/audio/translations` takes the same form and writes the speech in English. Large v3 Turbo
-was not trained to translate, so a translation needs Large v3 Translate, Small or Base (409 otherwise).
+was not trained to translate, so a translation needs Large v3 Translate (409 otherwise).
 
 | Field | Meaning |
 | --- | --- |
 | `file` | The audio (required), with its file name, whose extension says how to read it. |
-| `model` | `openai/whisper-large-v3-turbo`, `openai/whisper-large-v3`, `openai/whisper-small` or `openai/whisper-base`, or a short name such as `large-v3-turbo` or `small`. Anything else, `whisper-1` included, uses the model in Settings: Large v3 Turbo on a GPU and Small on the CPU unless another was chosen. |
+| `model` | `openai/whisper-large-v3-turbo`, `openai/whisper-large-v3`, `CohereLabs/cohere-transcribe-2.0` or `CohereLabs/cohere-transcribe-2.0-nano`, or a short name: `turbo` (or `large-v3-turbo`), `large-v3`, `cohere-2b` or `cohere-nano`. The model must be downloaded on this computer. Anything else, `whisper-1` included, uses the Transcribe tab's **Speech model**: Large v3 Turbo unless another is chosen (or a model already downloaded when Large v3 Turbo is not). A Cohere model hands a language it does not write, and translations, to a downloaded Whisper model. |
 | `language` | A language code such as `en`; detected when left out (the Transcribe tab's choice does not apply). Not used for a translation. |
 | `prompt` | Words likely to come up, such as names, given to the model as earlier text. |
 | `response_format` | `json` (the default): `{"text": "..."}`. `verbose_json`: the task, the language code, the length, each segment with its times and scores, and, with word timings, every word with its times under `words`. `text`: one segment per line. `srt` or `vtt`: subtitles. |
@@ -1806,14 +1851,27 @@ was not trained to translate, so a translation needs Large v3 Translate, Small o
 | `normalize` | `true` or `false`; when left out, as **Normalize before transcribing** is set (off by default). Brings the audio to -16 LUFS (EBU R128) before it is written down. |
 | `cleanup` | `true` or `false`; when left out, as **Settings > General > Clean up transcripts** is set (on by default). Keeps a phrase said 3 or more times in a row once, takes out filler sounds (uh, um, hmm), keeps a doubled short word once and puts all-capital text in sentence case; word timings and subtitles follow the words left. `false` gives exactly what the model heard. |
 
-`GET /v1/stt/models` lists the models, whether each is downloaded, the one used when a request
-names none, the one loaded now and the language codes. A model must be downloaded first (on the
+`GET /v1/stt/models` lists the models (each with its `engine`, `whisper` or `cohere`, and whether
+it `translates`), whether each is downloaded, the model used when nothing is chosen (`default`:
+Large v3 Turbo, else one already downloaded), the model a request that names none uses now
+(`in_use`: the Transcribe tab's **Speech model**), the model loaded now, the language codes, and the codes Cohere writes (`cohere_languages`). A model must be downloaded first (on the
 Transcribe tab). Errors answer like speech: 400 for a bad form or audio that cannot be read, 409
 when the model is not downloaded or cannot translate, or when the web page's Stop ended it, 413
 when the audio is too large, 415 when the body is not a multipart form, 429 when two transcripts
-are already waiting, 500 when the engine fails, 503 when speech to text is not available.
+are already waiting, 500 when the engine fails, 503 when speech to text is not available or a
+book is being made.
 Transcripts are made one at a time, the window's and the API's in the order asked. The model loads on the first request (a few seconds) and stays
 loaded.
+
+#### Busy while a book is made
+
+While the **Audiobook** tab is making a book, from **Make** until its last file is written or
+**Stop** (the pauses between chapters included), the book has the voice model and speech to text
+to itself. Speech, transcripts, translations, `/v1/listen` and the web page's voice, subtitle and
+model calls answer **503 at once** with the header `Retry-After: 60` and
+`{"error": "Busy: the Audiobook tab is making a book...", "busy": "audiobook", "retry_after": 60}`,
+instead of waiting in line. `GET /v1/voices`, `/v1/stt/models`, `/v1/app/state` and
+`/openapi.json` still answer. Ask again after `Retry-After` seconds.
 
 #### Listening to Record (LiveChat)
 
@@ -2136,6 +2194,31 @@ average of runs 2 and 3.
   run to run (1.89x to 2.2x). On MLX, HQ8 is faster than 16-bit and uses about 0.9 GB less
   memory; on GGUF F16 it helps little and uses more.
 
+### MOSS-TTS-Local speed on each GPU
+
+MOSS-TTS-Local 8-bit on three computers, measured on 2026-12-07 with the build after 0.5.13 (the
+Radeon memory fix and the sound decoded while the next frames are made). Speed is seconds of
+audio made per second of waiting.
+
+| Computer and GPU | Backend | Speed (x real time) | Measured with |
+|---|---|---|---|
+| AMD Radeon RX 9070 XT (16 GB), Windows | Vulkan | 4.3x (4.5x on a short text) | an audiobook in the app; the timing example |
+| NVIDIA GeForce RTX 4080 Laptop GPU (12 GB), Windows | CUDA | 4.25x | the timing example, a 30 s text, seed 1 (2026-12-08) |
+| NVIDIA GeForce RTX 4080 Laptop GPU (12 GB), Windows | Vulkan | 3.7x | the timing example, a 30 s text, seed 1 (2026-12-08) |
+| Apple M1 Max Mac Studio | Metal | 2.1x | an audiobook in the app |
+
+- Before these fixes the Radeon RX 9070 XT ran MOSS-TTS-Local at 0.5x to 0.8x: AMD's Windows
+  driver had put part of the model in system memory, which the card reads over PCIe. On AMD's own
+  driver the app now keeps it in the card's memory.
+- Two speeches at once do not add up: on the laptop two 4-bit jobs together ran only 4% more
+  than one alone, because the GPU is already busy reading the model. A GPU monitor that shows
+  about 45% on Vulkan is under-counting that kind of work.
+- Settings > About shows **Last Measured TTS Speed**, the speed of your own last finished speech.
+- CUDA builds ran at about 1.8x on that laptop until 2026-12-08, when CUDA graphs were turned on
+  (each pass goes to the GPU as one launch instead of one a step).
+- The NVIDIA laptop is limited mostly by its memory speed (the model's weights are read once for
+  each frame of sound), so a desktop card with faster memory runs faster.
+
 ### GPU details and the log
 
 - **Threads:** the engine never uses the efficiency cores: the number of threads is capped at the
@@ -2244,6 +2327,28 @@ sudo zypper install ffmpeg
 Other systems: install ffmpeg with your package manager, or see
 https://ffmpeg.org/download.html. The app checks that `ffmpeg -encoders` lists `aac`.
 
+### Cohere Transcribe 2 models
+
+Cohere Transcribe 2.0 (2B) and Cohere Transcribe 2.0 Nano are speech-to-text models by Cohere
+and Cohere Labs, released under the Apache License 2.0 and trained from scratch by Cohere. The
+app downloads Cohere's own published files from Hugging Face (`CohereLabs/cohere-transcribe-2.0`
+and `CohereLabs/cohere-transcribe-2.0-nano`: `model.safetensors`, `config.json`,
+`tokenizer.json` and `alignment_tokenizer/tokenizer.json`) and reads them with our own engine,
+written for aiVoiceTools in Rust on ggml, like the Whisper engine. On the same audio it writes the
+same text and word times as Cohere's reference code.
+
+- **Languages:** ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi and zh. With **Detect**, Cohere
+  writes the language it hears but does not say which it is, so the transcript's language is
+  left empty (Japanese, Chinese, Korean, Arabic and Greek are told from their script). Pick the language for short
+  clips (under about 4 seconds).
+- **Other languages and Translate:** a Cohere model hands that transcript to a downloaded Whisper
+  model: the one chosen on the Transcribe tab when it is Whisper, else Large v3 Turbo, else any
+  (Large v3 Translate, for Translate). With no Whisper model downloaded, it says to download one.
+- **Long audio** is cut into pieces of up to 35 seconds at the quietest tenth of a second in the
+  last 5 seconds before each cut, as Cohere's own code does; audio up to 30 seconds is one piece.
+- **Word timings** come from Cohere's word-timing head, in steps of 80 ms.
+- **Memory:** loaded as 8-bit, Cohere 2B takes about 2.4 GB and Nano about 0.5 GB.
+
 ## Future features
 
 Planned for later, not in the app yet.
@@ -2284,6 +2389,12 @@ in Credits below.
   published Whisper design (Radford et al., "Robust Speech Recognition via Large-Scale Weak
   Supervision", 2022). The weights are OpenAI's Whisper models (MIT), downloaded from
   [Hugging Face](https://huggingface.co/openai).
+- **Speech to text (Cohere):** Cohere Transcribe 2 by Cohere, Apache 2.0
+  ([2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0),
+  [Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano); notice in
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The weights are downloaded from
+  Hugging Face when you choose them. The engine is our own, written for aiVoiceTools in Rust on
+  ggml from Cohere's published model description.
 - **Speech detection (Smart ends):** the [SAVA](https://github.com/inworld-ai/sava) speech and
   end-of-turn model by Inworld AI ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0),
   weights and code; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The weights are
