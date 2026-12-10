@@ -88,6 +88,13 @@ Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/
   card while the call goes on. **Record** folds the Host card and **Stop** opens it again.
 - **Switch microphone and headphones mid-call,** even while recording, without dropping. If one is
   unplugged, the call falls back to the system default and goes back when it returns.
+- **Channel list for audio interfaces:** an interface with more than two inputs shows a channel
+  list right of the microphone, with the interface's own channel names on a Mac (for example
+  "5: Analog 1"). Only that channel is heard (channel 1 to start), so the interface's other inputs
+  and loopback channels never reach the call. **Headphones** on such an interface get a pair list
+  the same way (1-2 to start, or All channels): the call plays on that pair only, for example 3-4
+  when your headphones are fed from outputs 3 and 4. Both are kept for each device and can be
+  changed during a call.
 - **No more stuck takes:** a guest's recording that makes no progress for 60 seconds after Stop
   is taken from the host's call copy instead.
 - **One Call compression switch** in Settings, Sound, for every seat (still applied to each
@@ -529,6 +536,13 @@ Change the pace of part of the text, or add a pause, with these tags:
 - `[fast]` ... `[/fast]` speaks them faster (about 1.15x).
 - `[pause]` adds half a second of silence; `[pause 0.5s]`, `[pause 500ms]` or `[pause 2]`
   (seconds) add that much, from 0.1 to 10 seconds.
+- An ellipsis is the same as `[pause]`: `wait... no` reads "wait", half a second of silence,
+  then "no". Two or more dots in a row (`..`, `...`, `....`) or `…` count as one ellipsis, with
+  or without spaces around it. A `?`, `!`, closing quote or closing bracket right after it is
+  read before the pause (`Really...?` is "Really?" then the pause). A single dot is never a
+  pause, so decimals (`3.5`), prices (`$4.99`) and abbreviations (`Dr.`, `U.S.`) read as
+  before, and so are dots between two digits (`1..5`), beside `/` or `\` (`../folder`) and
+  inside square brackets.
 
 Example:
 
@@ -551,7 +565,8 @@ comes out at about 1.02x.
 - In subtitles, a pause counts toward the cue's time; a cue that no longer fits is sped up or
   pushes the next cue later, as any long cue does.
 - With **Fixed length** on, the tags are left out (the length sets the pace), but they are
-  still checked, so a mistake in them still stops with its message.
+  still checked, so a mistake in them still stops with its message. An ellipsis is then read
+  as written (the model's own short pause).
 - Tags are read in any case (`[Slow]`, `[PAUSE 1s]`). Other short brackets, such as `[sigh]`,
   are left for the model as before; a longer one such as `[pause for effect]` (no length in it)
   is dropped, and one with numbers in it is read as plain words.
@@ -638,42 +653,46 @@ file plays while it is made, as typed text does.
 ## Transcribing speech
 
 The **Transcribe** tab writes speech down, with our own speech-to-text engines. Pick the model in
-**Speech model** (Use File) and download it once there; **Default** is Large v3 Turbo. Record has
-its own **Speech model** menu, which lists the models downloaded on this computer.
+**Speech model** (Use File); **Default** is Cohere 2B (Faster/Accurate). Record has its own **Speech model** menu,
+which lists the models downloaded on this computer.
 
 | Model | Download | Good for |
 | --- | --- | --- |
-| Large v3 Turbo | 1.6 GB | The default: near Large v3, several times faster |
-| Large v3 Translate | 3.1 GB | Very accurate, the slowest; can translate into English |
-| Cohere 2B | 4.3 GB | The most accurate; about half as fast as Large v3 Turbo; best with a GPU |
-| Cohere Nano | 915 MB | Quick, close to Whisper's accuracy, and it writes nothing when no one speaks (good for subtitles) |
+| Cohere 2B (Faster/Accurate) | 4.3 GB | The default: the most accurate, and fast on a GPU |
+| Cohere Nano | 915 MB | Quick, and it writes nothing when no one speaks (good for subtitles) |
+| Whisper Large v3 (translations) | 3.1 GB | Translates into English, and writes the languages Cohere does not; the slowest |
 
 Both Cohere models download by themselves after install (Nano first, one at a time; a model
 already on the computer is never fetched again; a download that is cancelled or fails tries again
-at the next launch). Call subtitles, Audiobook **Verify audio** and API requests that name no
-model use the Transcribe tab's **Speech model**.
+at the next launch). Until Cohere 2B is downloaded, Cohere Nano stands in for the default, and the
+**Speech model** row says so. Whisper Large v3 (translations) downloads from its **Download** button. Call
+subtitles, Audiobook **Verify audio** and API requests that name no model use the Transcribe tab's
+**Speech model**.
+
+Large v3 Turbo is no longer offered: Cohere 2B was faster and more accurate on long
+calls. A saved choice of it uses the default instead; its download stays in the models folder
+until you delete it.
 
 Cohere writes 14 languages (Arabic, German, Greek, English, Spanish, French, Italian, Japanese,
 Korean, Dutch, Polish, Portuguese, Vietnamese and Chinese) and does not translate. A transcript in
 another language, or Translate to English, is made by a downloaded Whisper model instead; see
 [Cohere Transcribe 2 models](#cohere-transcribe-2-models).
 
-The default model, **Whisper large-v3-turbo**, is made by OpenAI, released October 1, 2024,
-under the MIT license. Both Large v3 models are OpenAI's Whisper models: the app downloads OpenAI's own
-published weights from Hugging Face (for example `openai/whisper-large-v3-turbo`: its
-`model.safetensors`, `config.json`, `generation_config.json` and `tokenizer.json`), not a copy
-converted by someone else, and reads them with our own engine.
+Whisper Large v3 (translations) is OpenAI's Whisper large-v3 model: the app downloads OpenAI's own published
+weights from Hugging Face (`openai/whisper-large-v3`: its `model.safetensors`, `config.json`,
+`generation_config.json` and `tokenizer.json`), not a copy converted by someone else, and reads
+them with our own engine.
 
-**How fast.** One 3:03 (183 s) English podcast episode, Large v3 Turbo, aiVoiceTools 0.5.8 (0.5.10 on the Apple chip), steady runs after warm-up, through the API:
+**How fast.** One 73-minute recording of a two-person call:
 
-| Device | Time | Speed |
+| Model | Time | Accuracy |
 | --- | --- | --- |
-| NVIDIA RTX 4080 Laptop GPU, Vulkan | 3.4 s | about 54x real time |
-| NVIDIA RTX 4080 Laptop GPU, CUDA | 3.7 s | about 50x |
-| Apple M1 Max, Metal | 11.8 s | about 16x |
-| AMD Radeon RX 9070 XT, Vulkan | 17.8 s (some runs about 36 s) | about 10x |
-| Intel HD Graphics 630 (built-in), Vulkan forced | 484 s | 0.38x |
-| Intel Core i7 4-core CPU (7th gen), CPU only | 676 s | 0.27x |
+| Cohere 2B (Faster/Accurate) | 2 min 58 s (about 25x real time) | 11 of 14 spot checks right |
+| Whisper Large v3 Turbo | 4 min 59 s (about 15x real time) | Left out a whole 28-second passage |
+
+Cohere 2B took about 40% less time, and was the more accurate. A long recording makes a fairer
+speed test than a short clip: each run takes several minutes, so loading the model and starting
+the GPU are a small part of the time.
 
 Built-in GPUs other than Ryzen AI Max (Radeon 8040S, 8050S, 8060S) and NVIDIA GB10 are skipped by Auto, so the CPU is used.
 
@@ -692,8 +711,9 @@ text writes words down (here, a clip's words on the Voices tab, the web page or 
 GPU light on the bottom bar is green and says **GPU in use** (or **CPU in use** when it runs on
 the CPU).
 
-- **Translate to English** writes the speech in English, whatever language it is in. Large v3
-  Turbo was not trained to translate; choose Large v3 Translate for it.
+- **Translate to English** writes the speech in English, whatever language it is in. Only Whisper
+  Large v3 (translations) translates: with a Cohere model chosen, it makes the translation when it is
+  downloaded.
 - **Clean voice** cleans the file's audio before it is transcribed: the Voice Isolator model keeps
   the voices and removes background noise, music and echo. The model (256 MB) downloads into the
   models folder the first time. It is quick on a GPU; on the CPU it takes several times as long
@@ -730,7 +750,9 @@ any microphone, a virtual device that carries another app's sound, or **System s
 sound this computer plays (for example a call or a video in another app; on a Mac this needs
 macOS 14.6 or later and access under System Settings, Privacy & Security, Screen & System Audio
 Recording). **System default** follows the system's choice of microphone; the list is read again
-each time it opens, so a microphone plugged in since shows up. The bar beside it shows how loud
+each time it opens, so a microphone plugged in since shows up. An audio interface with more than
+two inputs shows a channel list right of it: only that channel is heard (channel 1 to start), the
+same choice the Call tab keeps for that device. The bar beside it shows how loud
 the input is, after the rows below it. **Volume** (-24 to +12 dB, 0 to start), **Noise Gate**
 (-50 to -20 dBFS: quieter sound fades out, gone 6 dB under the level; -35 to start) and **Compression** (2:1,
 ceiling -3 dB, off to start) shape the input before it is written down and saved, the same row a
@@ -761,9 +783,9 @@ when **Listen while speaking** is on (for headphones; see below). With it off, R
 listen then, and for half a second after, so a program talking to you through speakers does not
 hear itself.
 
-Record uses the tab's language, and Large v3 Turbo unless **Speech model** in its Input card
-names another (it no longer follows the model for files). A smaller model (Small or Base) writes each phrase down sooner, with a few more mistakes; Large v3
-Turbo is the most accurate of the quick ones. While Record is on, the
+Record uses the tab's language, and the default (Cohere 2B; Cohere Nano until 2B is downloaded)
+unless **Speech model** in its Input card names another (it does not follow the model for files).
+Cohere Nano writes each phrase down sooner, with a few more mistakes. While Record is on, the
 speech-to-text model stays loaded on every tab. Record is off whenever the app starts, so the
 microphone is used only after you turn it on.
 
@@ -884,7 +906,10 @@ A second person at the host's computer can join the call on a USB headset of the
 microphone** and **Guest headphones**: the headset's own, not yours. The guest joins once Host is
 on and both are chosen, and is in the sessions list like anyone calling in: their own track,
 recording and level meter, and their headphones play everyone but themselves. The headset is
-remembered for next time. The guest's microphone and headphones can be changed during the call
+remembered for next time. On an audio interface the guest can share yours on other channels:
+pick the guest's own mic channel and headphones pair in the lists right of **Guest microphone**
+and **Guest headphones** (for example you on input 1 and outputs 3-4, the guest on input 5 and
+outputs 7-8); each of you keeps your own choice. The guest's microphone and headphones can be changed during the call
 and during a recording, the same way as yours; the guest's name is fixed while they are in the
 call. A Bluetooth
 headset drops to a lower-quality mode while its microphone is open, so a USB or wired headset
@@ -1077,9 +1102,11 @@ own copy stays in its recording folder (for App Input, Browser Input and a guest
 own computer, in the temporary staging folder the message names).
 
 On the host, a **Finishing** row under the Host switch shows what happens after Stop: whose
-recording it is waiting for, then each step on the recordings (Clean Audio, Normalize Loudness,
-the multitrack and mono files, and the subtitles), with a bar and about how long is left. The status
-bar shows the same. The time left is learned from each recording this computer finishes.
+recording it is waiting for, then each step on the recordings (Clean Audio, Noise Gate and
+Compression, Normalize Loudness, the multitrack and mono files, the MP3, and the subtitles), with a
+bar and about how long is left: for the step running now, and, when more steps follow, for all of
+them ("about 30 s left (about 6 min for all steps)"). The status bar shows the same. The time left
+is learned from each recording this computer finishes.
 
 Once every recording is in, the recording's folder on the host has (`<time>` is when the
 recording started):
@@ -1181,7 +1208,16 @@ chosen). They can be changed at any time, during a call and during a recording: 
 switches to the new card at once without dropping. Your recording keeps going through the
 switch; the moment between the old card closing and the new one starting is recorded as
 silence, so the recording keeps its length and stays lined up with everyone else's. Cards with
-another sample rate or more channels are turned into 48 kHz mono.
+another sample rate are turned into 48 kHz mono. A stereo microphone is mixed into one channel;
+an audio interface with more than two inputs shows a channel list right of **Microphone** (and of
+**Guest microphone**), and only that channel is heard, channel 1 unless you pick another. On a
+Mac the list shows the names the interface gives its channels (the names in Audio MIDI Setup).
+All of an interface's inputs are never mixed together: its loopback channels carry what the
+computer plays, so the others in the call would hear themselves. The channel is kept for each
+device and can be changed during a call and a recording. **Headphones** on an interface with
+more than two outputs show a pair list right of them (and of **Guest headphones**): the call
+plays the same mono sound on that pair only, 1-2 unless you pick another pair or **All
+channels**.
 
 If the microphone or headphones in use are unplugged during a call, the call goes on with the
 system's default and the You card says so in orange; once the chosen card is plugged in again,
@@ -1692,7 +1728,7 @@ of marks (such as `),;`, `--->` or `!?.`) is not read at all:
 
 | Combination | Example | Read as |
 |---|---|---|
-| Ellipsis: two or more dots, or `…` | `wait... no` · `checking..` | a pause (`...`) |
+| Ellipsis: two or more dots, or `…` | `wait... no` · `checking..` | a half-second pause, the same as `[pause]` (see [Pace and pauses](#pace-and-pauses)) |
 | `!` or `?` repeated | `no!!!` · `why??` | one mark |
 | `?!` or `!?` | `what?!?!` | `?!` |
 | An ellipsis with `?` or `!`, either way round | `Really...?` · `What?!...` | as written |
@@ -1834,13 +1870,13 @@ audio as `file` (WAV, MP3, FLAC or Ogg Vorbis, up to 512 MB and three hours).
 curl -s http://127.0.0.1:8765/v1/audio/transcriptions -F file=@talk.mp3 -F response_format=srt -o talk.srt
 ```
 
-`POST /v1/audio/translations` takes the same form and writes the speech in English. Large v3 Turbo
-was not trained to translate, so a translation needs Large v3 Translate (409 otherwise).
+`POST /v1/audio/translations` takes the same form and writes the speech in English. Only Large v3
+Translate translates, so a translation needs it downloaded (409 otherwise).
 
 | Field | Meaning |
 | --- | --- |
 | `file` | The audio (required), with its file name, whose extension says how to read it. |
-| `model` | `openai/whisper-large-v3-turbo`, `openai/whisper-large-v3`, `CohereLabs/cohere-transcribe-2.0` or `CohereLabs/cohere-transcribe-2.0-nano`, or a short name: `turbo` (or `large-v3-turbo`), `large-v3`, `cohere-2b` or `cohere-nano`. The model must be downloaded on this computer. Anything else, `whisper-1` included, uses the Transcribe tab's **Speech model**: Large v3 Turbo unless another is chosen (or a model already downloaded when Large v3 Turbo is not). A Cohere model hands a language it does not write, and translations, to a downloaded Whisper model. |
+| `model` | **Recommended: `cohere-2b`** (Cohere 2B (Faster/Accurate), the default; leaving `model` out uses it too). Accepted: `CohereLabs/cohere-transcribe-2.0`, `CohereLabs/cohere-transcribe-2.0-nano` or `openai/whisper-large-v3`, or a short name: `cohere-2b`, `cohere-nano` or `large-v3`. The model must be downloaded on this computer. Anything else uses the Transcribe tab's **Speech model** (Cohere 2B unless another is chosen; Cohere Nano until 2B is downloaded): `whisper-1`, and the models no longer offered (`turbo`, `large-v3-turbo`, `openai/whisper-large-v3-turbo`, `small`, `base`), so an older program still gets its transcript. A Cohere model hands a language it does not write, and translations, to Whisper Large v3 (translations) when it is downloaded. |
 | `language` | A language code such as `en`; detected when left out (the Transcribe tab's choice does not apply). Not used for a translation. |
 | `prompt` | Words likely to come up, such as names, given to the model as earlier text. |
 | `response_format` | `json` (the default): `{"text": "..."}`. `verbose_json`: the task, the language code, the length, each segment with its times and scores, and, with word timings, every word with its times under `words`. `text`: one segment per line. `srt` or `vtt`: subtitles. |
@@ -1852,8 +1888,8 @@ was not trained to translate, so a translation needs Large v3 Translate (409 oth
 | `cleanup` | `true` or `false`; when left out, as **Settings > General > Clean up transcripts** is set (on by default). Keeps a phrase said 3 or more times in a row once, takes out filler sounds (uh, um, hmm), keeps a doubled short word once and puts all-capital text in sentence case; word timings and subtitles follow the words left. `false` gives exactly what the model heard. |
 
 `GET /v1/stt/models` lists the models (each with its `engine`, `whisper` or `cohere`, and whether
-it `translates`), whether each is downloaded, the model used when nothing is chosen (`default`:
-Large v3 Turbo, else one already downloaded), the model a request that names none uses now
+it `translates`), whether each is downloaded, the recommended model (`recommended`: always Cohere 2B), the model used when nothing is chosen (`default`:
+Cohere 2B, else one already downloaded, Cohere Nano first), the model a request that names none uses now
 (`in_use`: the Transcribe tab's **Speech model**), the model loaded now, the language codes, and the codes Cohere writes (`cohere_languages`). A model must be downloaded first (on the
 Transcribe tab). Errors answer like speech: 400 for a bad form or audio that cannot be read, 409
 when the model is not downloaded or cannot translate, or when the web page's Stop ended it, 413
@@ -1956,9 +1992,13 @@ tab. When the window is too narrow for all of it, the lights move to a second li
 - **Mic**: first on the line, ahead of the status. Green **Mic is on** while Record hears an
   input or a call has the microphone open (any app listening through the API hears it too);
   **Mic is off** otherwise.
-- **Record**: red while Record listens (click it to open the Transcribe tab).
+- **Record**: red while Record listens (click it to open the Transcribe tab). During a call it
+  shows only while Record listens, beside **Call Record**.
 - **Call Record**: shows during a call. Green and blinking twice a second (**Recording call**)
   while the call is being recorded, on the host and on every guest; dim otherwise.
+- **Busy**: gray, then green and blinking from a recording's **Stop** until its last file is
+  made (the recordings gathered, Clean Audio, the multitrack, mono and MP3 files, and the last
+  subtitles). Keep the computer on until it goes gray. Hover over it for the step running now.
 - **GPU**: green and **GPU in use** while the app makes speech or writes words down (Generate,
   Record, the Transcribe tab, a clip's words on the Voices tab, call subtitles, the web page or
   the API); **CPU in use** when that work runs on the CPU; otherwise **GPU idle**.
@@ -2341,9 +2381,8 @@ same text and word times as Cohere's reference code.
   writes the language it hears but does not say which it is, so the transcript's language is
   left empty (Japanese, Chinese, Korean, Arabic and Greek are told from their script). Pick the language for short
   clips (under about 4 seconds).
-- **Other languages and Translate:** a Cohere model hands that transcript to a downloaded Whisper
-  model: the one chosen on the Transcribe tab when it is Whisper, else Large v3 Turbo, else any
-  (Large v3 Translate, for Translate). With no Whisper model downloaded, it says to download one.
+- **Other languages and Translate:** a Cohere model hands that transcript to Whisper Large v3 (translations)
+  when it is downloaded. Without it, it says to download it.
 - **Long audio** is cut into pieces of up to 35 seconds at the quietest tenth of a second in the
   last 5 seconds before each cut, as Cohere's own code does; audio up to 30 seconds is one piece.
 - **Word timings** come from Cohere's word-timing head, in steps of 80 ms.
@@ -2387,7 +2426,7 @@ in Credits below.
   [HoppouAI/Breeze-TTS-2.cpp](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp) on Hugging Face.
 - **Speech to text:** our own engine, written for aiVoiceTools in Rust on ggml after the
   published Whisper design (Radford et al., "Robust Speech Recognition via Large-Scale Weak
-  Supervision", 2022). The weights are OpenAI's Whisper models (MIT), downloaded from
+  Supervision", 2022). The weights are OpenAI's Whisper large-v3 model (MIT), downloaded from
   [Hugging Face](https://huggingface.co/openai).
 - **Speech to text (Cohere):** Cohere Transcribe 2 by Cohere, Apache 2.0
   ([2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0),

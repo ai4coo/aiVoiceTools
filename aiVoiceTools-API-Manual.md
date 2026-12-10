@@ -339,6 +339,7 @@ A tag that is not defined, or a name with no voice, fails with 400 before any au
 
 - `[slow]` ... `[/slow]`: about 0.85x. `[fast]` ... `[/fast]`: about 1.15x. A `[slow]` or `[fast]` with no closing tag lasts to the end of `input`. The request's `speed` applies on top.
 - `[pause]`: half a second of silence. `[pause 0.5s]`, `[pause 500ms]`, `[pause 2]` (seconds): 0.1 to 10 seconds.
+- An ellipsis (`...`, any run of two or more dots, or `…`) is the same as `[pause]`. A `?`, `!`, closing quote or closing bracket right after it is read before the pause (`Really...?`). A single dot (decimals, prices, abbreviations) is never a pause, nor are dots between two digits (`1..5`), beside `/` or `\`, or inside square brackets. With `target_seconds` an ellipsis is read as written.
 
 Tags inside each other, a closing tag with nothing open, or a pause out of range fail with 400 before any audio. With a fixed length (`target_seconds`) the tags are left out, but still checked. A bracket such as `[pause for effect]`, with no length in it, is not a pause tag: it is dropped before speech (a short one like `[sigh]` goes to the model, and one with numbers in it is read as plain words). The model never sees a pause tag: the app takes each one out and adds the silence, so a pause is made once. Example:
 
@@ -443,14 +444,14 @@ The same form OpenAI's audio API takes: `multipart/form-data` with the audio as 
 
 A speech-to-text model must be downloaded first, on the app's **Transcribe** tab (or the web page's). `GET /v1/stt/models` shows which ones are there.
 
-`/v1/audio/translations` takes the same form and writes the speech in English. Large v3 Turbo cannot translate; use Large v3 Translate for that (409 otherwise).
+`/v1/audio/translations` takes the same form and writes the speech in English. Only Whisper Large v3 (translations) translates, so it must be downloaded (409 otherwise).
 
 ### 5.1 Fields
 
 | Field                       | Meaning                                                                                                                                                                                                                                                                      |
 |-----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `file`                      | The audio, **required**.                                                                                                                                                                                                                                                     |
-| `model`                     | Which model writes it down: `openai/whisper-large-v3-turbo`, `openai/whisper-large-v3`, `CohereLabs/cohere-transcribe-2.0`, `CohereLabs/cohere-transcribe-2.0-nano`, or a short name: `turbo` (or `large-v3-turbo`), `large-v3`, `cohere-2b` or `cohere-nano`. It must be downloaded (`GET /v1/stt/models` says which are; 409 otherwise). Anything else (`whisper-1` included) uses the Transcribe tab's **Speech model**: Large v3 Turbo unless another is chosen (a model already downloaded when Large v3 Turbo is not). Cohere writes ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi and zh and does not translate: a request in another language, or a translation, is made by a downloaded Whisper model (409 when none is downloaded). With no `language`, a Cohere transcript's `language` is empty unless the script tells it (ja, zh, ko, ar, el). |
+| `model`                     | Which model writes it down. **Recommended: `cohere-2b`** (Cohere 2B (Faster/Accurate), the default; leaving `model` out uses it too). Accepted: `CohereLabs/cohere-transcribe-2.0`, `CohereLabs/cohere-transcribe-2.0-nano`, `openai/whisper-large-v3`, or a short name: `cohere-2b`, `cohere-nano` or `large-v3`. It must be downloaded (`GET /v1/stt/models` says which are; 409 otherwise). Anything else uses the Transcribe tab's **Speech model** (Cohere 2B unless another is chosen; Cohere Nano until 2B is downloaded): `whisper-1`, and the models no longer offered (`turbo`, `large-v3-turbo`, `openai/whisper-large-v3-turbo`, `small`, `base`), so an older program still gets its transcript. Cohere writes ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi and zh and does not translate: a request in another language, or a translation, is made by Whisper Large v3 (translations) when it is downloaded (409 otherwise). With no `language`, a Cohere transcript's `language` is empty unless the script tells it (ja, zh, ko, ar, el). |
 | `language`                  | A code such as `en`, `de`, `ja`; detected when left out. Not used for translations.                                                                                                                                                                                          |
 | `prompt`                    | Words likely to come up (names, terms), given to the model as earlier text.                                                                                                                                                                                                  |
 | `response_format`           | `json` (the default): `{"text": "..."}`. `verbose_json`: language, duration, segments with times and scores, and `words` with word timings. `text`: plain text. `srt` or `vtt`: subtitles.                                                                                   |
@@ -464,8 +465,11 @@ A speech-to-text model must be downloaded first, on the app's **Transcribe** tab
 ### 5.2 Examples
 
 ``` bash
-# plain text in JSON
+# plain text in JSON, with the default model (Cohere 2B)
 curl -s http://127.0.0.1:8765/v1/audio/transcriptions -F file=@talk.mp3
+
+# the same, naming the recommended model
+curl -s http://127.0.0.1:8765/v1/audio/transcriptions -F file=@talk.mp3 -F model=cohere-2b
 
 # subtitles, two speakers, English
 curl -s http://127.0.0.1:8765/v1/audio/transcriptions \
@@ -473,7 +477,7 @@ curl -s http://127.0.0.1:8765/v1/audio/transcriptions \
 
 # translate German speech into English text
 curl -s http://127.0.0.1:8765/v1/audio/translations \
-  -F file=@german.mp3 -F model=cohere-nano -F response_format=text
+  -F file=@german.mp3 -F model=large-v3 -F response_format=text
 ```
 
 Python with `requests`:
@@ -485,7 +489,7 @@ with open("talk.mp3", "rb") as audio:
     answer = requests.post(
         "http://127.0.0.1:8765/v1/audio/transcriptions",
         files={"file": ("talk.mp3", audio, "audio/mpeg")},
-        data={"response_format": "verbose_json", "language": "en"},
+        data={"model": "cohere-2b", "response_format": "verbose_json", "language": "en"},
         timeout=3600,
     )
 answer.raise_for_status()
@@ -502,7 +506,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8765/v1", api_key="not-used")
 with open("talk.mp3", "rb") as audio:
-    print(client.audio.transcriptions.create(model="whisper-1", file=audio).text)
+    print(client.audio.transcriptions.create(model="cohere-2b", file=audio).text)
 ```
 
 Transcripts are made one at a time. The model loads on the first request (a few seconds) and then stays loaded.
@@ -511,7 +515,7 @@ Transcripts are made one at a time. The model loads on the first request (a few 
 
 Since 0.3.5 the app shows LiveChat as the red **Record** button on the Transcribe tab. The API keeps the LiveChat name in its paths, fields and messages, so programs written for it keep working.
 
-Turn on **LiveChat** on the Transcribe tab (in the window or the web page) and choose the input in **Listen to**: a microphone, a virtual device, or `System sound: <output>` for what the computer plays (Windows, and macOS 14.6 or later with Screen & System Audio Recording access). The app then writes down what it hears, one phrase at a time. A phrase ends after a pause: **Pause** on the LiveChat row (0.65 seconds by default, about what a voice assistant waits; 0.5 to 3), so a short breath mid-sentence does not end it (raise it if you pause longer while thinking); a phrase without a pause is cut at its quietest moment at 25 seconds. It uses the Transcribe tab's language, and Large v3 Turbo unless **Speech model** in Record's Input card names another (it lists the models downloaded on this computer; Cohere Nano writes each phrase sooner); since 0.3.36 it no longer follows the model for files. **Volume**, **Noise Gate** and **Compression** in the same card shape the input before it is written down, as a call's microphone row does, and change while recording too. While the app plays speech (from the window, the page, or `/v1/audio/speech` with `"play": true`), and for half a second after, the microphone is not heard, so a program talking through the app does not hear itself.
+Turn on **LiveChat** on the Transcribe tab (in the window or the web page) and choose the input in **Listen to**: a microphone, a virtual device, or `System sound: <output>` for what the computer plays (Windows, and macOS 14.6 or later with Screen & System Audio Recording access). The app then writes down what it hears, one phrase at a time. A phrase ends after a pause: **Pause** on the LiveChat row (0.65 seconds by default, about what a voice assistant waits; 0.5 to 3), so a short breath mid-sentence does not end it (raise it if you pause longer while thinking); a phrase without a pause is cut at its quietest moment at 25 seconds. It uses the Transcribe tab's language, and the default (Cohere 2B; Cohere Nano until 2B is downloaded) unless **Speech model** in Record's Input card names another (it lists the models downloaded on this computer; Cohere Nano writes each phrase sooner); it does not follow the model for files. **Volume**, **Noise Gate** and **Compression** in the same card shape the input before it is written down, as a call's microphone row does, and change while recording too. While the app plays speech (from the window, the page, or `/v1/audio/speech` with `"play": true`), and for half a second after, the microphone is not heard, so a program talking through the app does not hear itself.
 
 A program asks for the next phrase with a long poll, naming itself in the `X-Program` header (or `?program=`):
 
@@ -607,7 +611,7 @@ data: {"type":"ended","reason":"LiveChat was turned off."}
 - **One app at a time** (0.3.4): the first app to connect has the stream until it disconnects; any other gets 409 `{"error": "The LiveChat stream is in use: ..."}`. Its place frees within about 5 seconds of disconnecting. While LiveChat is off the answer is also 409 (`{"error": "LiveChat is off: ..."}`), unless the stream follows. Listen with HTTP/1.1.
 - `?follow=true` connects at any time, LiveChat on or off, and stays connected: the first event is `{"type":"on","microphone":"..."}` or `{"type":"off","reason":"LiveChat is off."}`; when LiveChat is turned off the stream sends `off` (with the reason) instead of `ended` and stays open, and sends `on` when it is turned on again. `seq`, `phrase`, `start` and `end` start again from the beginning after each `on`. This is the way for an AI agent to stay connected and get what you say as soon as each phrase is written down. A following stream holds the one place while LiveChat is off too.
 - Following never turns LiveChat on: only the window's switch or the web page's (`POST /v1/page/live` with the page key, 2.2) does. One program at a time, on this computer only, can listen while the local API is on (it answers 127.0.0.1 only); the **Mic is on** light at the bottom of the window and the `listeners` count in the status show when the microphone is heard and how many apps listen. Turn the local API off to keep every other program away from LiveChat.
-- How soon a phrase arrives after the pause depends on the model and the machine: each phrase is one transcript (Whisper reads a 30-second window, however short the phrase). Cohere Nano answers sooner than Large v3 Turbo.
+- How soon a phrase arrives after the pause depends on the model and the machine: each phrase is one transcript (Whisper reads a 30-second window, however short the phrase). Cohere Nano answers sooner than Cohere 2B.
 
 Python, with no extra package:
 
@@ -658,21 +662,22 @@ Answer (shortened):
 ``` json
 {
   "models": [
-    {"id": "openai/whisper-large-v3-turbo", "name": "Large v3 Turbo", "note": "Best for a GPU: near Large v3, several times faster; cannot translate", "engine": "whisper", "translates": false, "about_bytes": 1620000000, "downloaded": true},
-    {"id": "openai/whisper-large-v3", "name": "Large v3 Translate", "note": "Most accurate, slowest; can translate into English", "engine": "whisper", "translates": true, "about_bytes": 3090000000, "downloaded": false},
-    {"id": "CohereLabs/cohere-transcribe-2.0-nano", "name": "Cohere Nano", "note": "Small and quick, 14 languages, writes nothing for silence; cannot translate", "engine": "cohere", "translates": false, "about_bytes": 915000000, "downloaded": true}
+    {"id": "CohereLabs/cohere-transcribe-2.0", "name": "Cohere 2B (Faster/Accurate)", "note": "The default: most accurate, 14 languages; cannot translate", "engine": "cohere", "translates": false, "about_bytes": 4300000000, "downloaded": true},
+    {"id": "CohereLabs/cohere-transcribe-2.0-nano", "name": "Cohere Nano", "note": "Small and quick, 14 languages, writes nothing for silence; cannot translate", "engine": "cohere", "translates": false, "about_bytes": 915000000, "downloaded": true},
+    {"id": "openai/whisper-large-v3", "name": "Whisper Large v3 (translations)", "note": "Translates into English, and writes the languages Cohere does not; slowest", "engine": "whisper", "translates": true, "about_bytes": 3090000000, "downloaded": false}
   ],
-  "default": "openai/whisper-large-v3-turbo",
-  "in_use": "CohereLabs/cohere-transcribe-2.0-nano",
+  "default": "CohereLabs/cohere-transcribe-2.0",
+  "recommended": "CohereLabs/cohere-transcribe-2.0",
+  "in_use": "CohereLabs/cohere-transcribe-2.0",
   "cohere_languages": ["ar", "de", "el", "en", "..."],
-  "loaded": {"folder": "openai/whisper-large-v3-turbo", "device": "..."},
+  "loaded": {"folder": "CohereLabs/cohere-transcribe-2.0", "device": "..."},
   "waiting": 0,
   "download": null,
   "languages": ["en", "zh", "de", "..."]
 }
 ```
 
-`default` is the model used when nothing is chosen: Large v3 Turbo (a model already downloaded when Large v3 Turbo is not). `in_use` is the model a request that names none uses now: the Transcribe tab's **Speech model** (`stt.model` in the settings call; `null` is the default). Pick a model per request with `model`. Both Cohere models download by themselves after install; Large v3 Translate downloads from the Transcribe tab (or the page call `POST /v1/page/stt/download`, below).
+`recommended` is always Cohere 2B (Faster/Accurate), the model to ask for. `default` is the model used when nothing is chosen: Cohere 2B (when it is not downloaded yet, a model already downloaded: Cohere Nano first, which downloads first). `in_use` is the model a request that names none uses now: the Transcribe tab's **Speech model** (`stt.model` in the settings call; `null` is the default). Pick a model per request with `model`. Both Cohere models download by themselves after install; Whisper Large v3 (translations) downloads from the Transcribe tab (or the page call `POST /v1/page/stt/download`, below).
 
 ------------------------------------------------------------------------
 
@@ -820,7 +825,7 @@ curl -s -H "X-AVT-Key: $KEY" -X POST http://127.0.0.1:8765/v1/app/settings -H 'C
   -d '{"changes": {"seed": 7, "instruction": "A calm man with a deep voice."}}' > /dev/null
 ```
 
-LiveChat's switches are part of `stt` (send the whole `stt` object from `/v1/app/state`'s settings with the fields changed): `a_live_save_text` (a text file of the phrases), `a_live_record` (a WAV recording with a live `.srt`), `a_live_speak` (speak each phrase aloud) and `a_live_speak_voice` (the saved voice it speaks in, by name), `a_live_output` (an output from the status's `outputs`, or `null`) and `a_live_listen_while_speaking` (keep listening while the app speaks; on by default, for headphones) and `a_live_smart_ends` (Smart ends: the SAVA speech model ends a phrase when the sentence sounds finished; on by default; the model, 51 MB, downloads the first time LiveChat starts with it on) and `live_clean_voice` (Clean voice: the microphone is cleaned by the Voice Isolator realtime model before it is transcribed; off by default; used only where the status's `clean_voice_offered` is `true`; the model, 233 MB, downloads the first time LiveChat starts with it on). `clean_voice_speed` is the app's own measurement; leave it as it is. `file_clean_voice` is the Transcribe tab's Clean voice for files (the window's own transcripts; off by default). They are used the next time LiveChat is turned on; files go to the save folder. `a_live_model` is Record's speech model (a model id from `/v1/stt/models`; `null` is Large v3 Turbo). `live_volume_db` (-24 to 12, 0 to start), `live_gate_db` (-50 to -20 dBFS, -35 to start) and `live_compression` (off to start) are Record's Volume, Noise Gate and Compression; these three are heard at once, while LiveChat is on too.
+LiveChat's switches are part of `stt` (send the whole `stt` object from `/v1/app/state`'s settings with the fields changed): `a_live_save_text` (a text file of the phrases), `a_live_record` (a WAV recording with a live `.srt`), `a_live_speak` (speak each phrase aloud) and `a_live_speak_voice` (the saved voice it speaks in, by name), `a_live_output` (an output from the status's `outputs`, or `null`) and `a_live_listen_while_speaking` (keep listening while the app speaks; on by default, for headphones) and `a_live_smart_ends` (Smart ends: the SAVA speech model ends a phrase when the sentence sounds finished; on by default; the model, 51 MB, downloads the first time LiveChat starts with it on) and `live_clean_voice` (Clean voice: the microphone is cleaned by the Voice Isolator realtime model before it is transcribed; off by default; used only where the status's `clean_voice_offered` is `true`; the model, 233 MB, downloads the first time LiveChat starts with it on). `clean_voice_speed` is the app's own measurement; leave it as it is. `file_clean_voice` is the Transcribe tab's Clean voice for files (the window's own transcripts; off by default). They are used the next time LiveChat is turned on; files go to the save folder. `a_live_model` is Record's speech model (a model id from `/v1/stt/models`; `null` is the default, Cohere 2B, or Cohere Nano until 2B is downloaded). `live_volume_db` (-24 to 12, 0 to start), `live_gate_db` (-50 to -20 dBFS, -35 to start) and `live_compression` (off to start) are Record's Volume, Noise Gate and Compression; these three are heard at once, while LiveChat is on too.
 
 Values for the settings most worth changing:
 
@@ -855,7 +860,7 @@ A change that reloads the model is refused with `The engine is busy...` while sp
 ``` bash
 # download one (names from GET /v1/stt/models)
 curl -s -H "X-AVT-Key: $KEY" -X POST http://127.0.0.1:8765/v1/page/stt/download -H 'Content-Type: application/json' \
-  -d '{"model": "openai/whisper-small"}'
+  -d '{"model": "CohereLabs/cohere-transcribe-2.0"}'
 # progress: the "download" field of GET /v1/stt/models
 curl -s http://127.0.0.1:8765/v1/stt/models | jq .download
 ```

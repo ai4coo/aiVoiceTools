@@ -10,7 +10,7 @@ On the Mac, `mlx-sys` also brings in mlx-c and what it builds with: MLX by Apple
 
 The voice, transcription, speech detection and voice isolation models are not part of the download. The app fetches them the first time they are needed, and their licenses are listed under Credits in the [README](README.md#credits). Their notices are below.
 
-This list is for aiVoiceTools 0.6.0 and has 491 entries.
+This list is for aiVoiceTools 0.6.2 and has 491 entries.
 
 | Component | Version | License | Used on |
 |---|---|---|---|
@@ -528,7 +528,7 @@ aiVoiceTools includes Breeze-TTS-2.cpp by HoppouAI (Apache License 2.0) from com
 
 ## Cohere Transcribe 2 notice
 
-The Cohere 2B and Cohere Nano speech-to-text models are downloaded by the app when you choose them; they are not part of the download. aiVoiceTools runs them with its own engine, written in Rust on ggml from Cohere's published model description; no Cohere source code is included.
+The Cohere 2B (the default since 0.6.2) and Cohere Nano speech-to-text models are not part of the download; the app downloads them from Hugging Face after install. aiVoiceTools runs them with its own engine, written in Rust on ggml from Cohere's published model description; no Cohere source code is included.
 
 ```
 Cohere Transcribe 2 by Cohere, Apache 2.0.
