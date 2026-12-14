@@ -47,6 +47,12 @@ install normally does, with these exceptions, all part of aiVoiceTools:
   Windows, which the MSI offers as the option **App audio driver**. The app asks for your password
   or administrator approval first. See [Calls](README.md#calls) for how to remove them.
 - **Windows Firewall:** the MSI adds a rule, "aiVoiceTools calls", so calls can reach the app.
+- **Windows speech voices (Windows, off by default):** the MSI carries two small DLLs
+  (`sapi\x64\aivoicetools_sapi.dll` and `sapi\x86\aivoicetools_sapi.dll`, the option **Windows
+  speech voices**). Only when you turn the setting on (API tab) does the app register them with
+  `regsvr32`, after an administrator prompt, so programs that use Windows SAPI 5 voices can list
+  the app's voices; turning it off unregisters them. Like the rest of the Windows build they are
+  not signed. See [Windows speech voices (SAPI)](README.md#windows-speech-voices-sapi).
 
 The Windows audio driver is not signed by Microsoft yet, so Windows loads it only on a computer in
 test mode; on other computers aiVoiceTools says so in Settings instead of installing it.

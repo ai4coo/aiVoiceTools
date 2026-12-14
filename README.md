@@ -12,6 +12,7 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
 **Contents**
 
 - [What's new: the Audiobook tab](#whats-new-the-audiobook-tab)
+- [What's new in 0.6](#whats-new-in-06)
 - [What's new in 0.5.8](#whats-new-in-058)
 - [What's new in 0.5](#whats-new-in-05)
 - [Install](#install)
@@ -41,6 +42,7 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
   - [Text restrictions](#text-restrictions)
   - [Local API for other apps](#local-api-for-other-apps)
   - [MCP server and ElevenLabs-compatible API](#mcp-server-and-elevenlabs-compatible-api)
+  - [Windows speech voices (SAPI)](#windows-speech-voices-sapi)
   - [Keys for the local API](#keys-for-the-local-api)
   - [MOSS-TTS-Local 1.5 and the move from MOSS-TTS 1.5](#moss-tts-local-15-and-the-move-from-moss-tts-15)
   - [Model speed on a Mac](#model-speed-on-a-mac)
@@ -71,6 +73,27 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
   encoder; Linux uses the ffmpeg you install. See
   [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg).
 
+## What's new in 0.6
+
+The full list is in the [release notes](https://github.com/ai4coo/aiVoiceTools/releases).
+
+- **Cohere 2B is the default speech-to-text model** (faster and more accurate than Large v3
+  Turbo, which is gone). **Whisper Large v3 (translations)** stays for Translate to English. See
+  [Cohere Transcribe 2 models](#cohere-transcribe-2-models).
+- **MOSS-TTS-Local is faster:** about 5x on AMD Radeon cards on Windows, about twice as fast on
+  CUDA builds, and its sound decoder works while the next frames are made.
+- **Settings > Text size** (Small, Default, Large, Larger) grows or shrinks everything in the
+  window, and the window fits itself to the size.
+- **Record shows a running timer** at the right of its row, for the Transcribe tab's Record and a
+  call's take; after Stop it shows the take's length.
+- **Calls:** a light beside each person's **Noise Gate** shows red while the gate fades their
+  sound out; the Noise Gate goes from -50 to -30 dB and starts at -40 dB; a **Headphone volume**
+  row; call audio no longer turns garbled after a short dropout (the playback buffer waits a
+  little longer when the sound runs dry); combined subtitles are named `<time>-mono.srt` with
+  Merged Mono, and a **File Cleanup** setting; the silent microphone warnings are gone.
+- **Windows speech voices:** the app's voices can be used from Windows speech programs (off by
+  default). See [Windows speech voices (SAPI)](#windows-speech-voices-sapi).
+
 ## What's new in 0.5.8
 
 Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/aiVoiceTools/releases).
@@ -98,7 +121,7 @@ Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/
 - **No more stuck takes:** a guest's recording that makes no progress for 60 seconds after Stop
   is taken from the host's call copy instead.
 - **One Call compression switch** in Settings, Sound, for every seat (still applied to each
-  person's own track). **Noise Gate** starts at -35 dB for calls and Record.
+  person's own track). **Noise Gate** starts at -40 dB for calls and Record.
 - **Meters** for App Input and Browser Input show the app's sound before Mute, so they move while
   muted. A blinking **Call Record** light in the bottom row shows a call is being recorded, and
   **Open folder** opens the last recording again.
@@ -737,8 +760,8 @@ the Speak tab as subtitles, to speak it again in another voice. The web page has
 ### Record: the microphone, live
 
 The red **● Record** button at the bottom of the Transcribe tab (beside Help; it reads **■ Stop**
-while recording) listens to a microphone and writes down what it
-hears, one phrase at a time, so another program on this computer (for example a chat bot) can
+while recording; a timer at the right of its row shows how long it has run) listens to a
+microphone and writes down what it hears, one phrase at a time, so another program on this computer (for example a chat bot) can
 hold a spoken conversation with you. The button shows while the switch at the top of the tab is
 on **Record**.
 
@@ -754,7 +777,7 @@ each time it opens, so a microphone plugged in since shows up. An audio interfac
 two inputs shows a channel list right of it: only that channel is heard (channel 1 to start), the
 same choice the Call tab keeps for that device. The bar beside it shows how loud
 the input is, after the rows below it. **Volume** (-24 to +12 dB, 0 to start), **Noise Gate**
-(-50 to -20 dBFS: quieter sound fades out, gone 6 dB under the level; -35 to start) and **Compression** (2:1,
+(-50 to -30 dBFS: quieter sound fades out, gone 6 dB under the level; -40 to start) and **Compression** (2:1,
 ceiling -3 dB, off to start) shape the input before it is written down and saved, the same row a
 call's microphone has; they can be changed while recording and are heard at once. The
 High-pass filter in Settings, Sound comes first for a microphone (not for System sound). A
@@ -877,7 +900,9 @@ computer cannot press the Call tab's buttons through the local API (see
 Once the call is going, the arrow at the right end of the **Host a call** heading folds the card
 to its Host row, as turning Host off would, but the call keeps going: the addresses, Call a
 guest, App Input, Browser Input, Local guest and the recording rows hide until you press the
-arrow again. Pressing **Record** folds it too, and Stop opens it again. A guest's **Join a call** card has the same
+arrow again. Pressing **Record** folds it too, and Stop opens it again. While a take records, a
+timer (H:MM:SS) at the right of the Record row shows how long it has run; after Stop it shows the
+take's length. A guest's **Join a call** card has the same
 arrow while in a call. Each card opens again when its call ends.
 
 Behind a router the address shown is the outside (Internet) address. On the same local network,
@@ -1021,7 +1046,9 @@ over 15%, and red at once after a second with no sound at all. Hovering over it 
 the numbers: packets lost, the round trip to the host, jitter (how unevenly packets arrive)
 and how long this computer holds that voice before playing it, and the Volume, Noise Gate and
 Compression that person's own computer says it applies to its microphone (it is applied there,
-before sending). Beside each **Mute** switch a meter shows that
+before sending). That hold grows by itself when packets start arriving unevenly and shrinks
+again after calm stretches, so after a bad stretch (red, then yellow) the sound clears on its own
+once the link is good again. Beside each **Mute** switch a meter shows that
 session's live level: your own microphone on your row, each voice as heard here on the others.
 
 On the host's computer each guest's row has a **Kick** button just right of their name. Press
@@ -1039,9 +1066,10 @@ than the guest's own microphone recording. If you kick a guest after Stop while 
 waits for their recording, the take uses their call copy instead, and the take's note says so.
 
 Each session also has a **Volume** slider (-24 to +12 dB, 0 dB to start) to turn that person up
-or down so everyone is about as loud, a **Noise Gate** slider (-50 to -20 dB, -35 dB to start),
+or down so everyone is about as loud, a **Noise Gate** slider (-50 to -30 dB, -40 dB to start),
 which fades out sound quieter than its level (3 dB under keeps half, 6 dB under is fully
-closed). It opens exactly at the level chosen: with the gate at -20 dB and no one speaking,
+closed). The light right of each Noise Gate is red while the gate fades that person's sound out
+and gray while the sound passes (and while muted). It opens exactly at the level chosen: with the gate at -30 dB and no one speaking,
 nothing goes out and the seat's meter stays empty. For a quiet microphone (such as a low line
 input), move the slider down under the voice. Only the host's computer sets them, for every session including its
 own; a remote sees its own. Compression is one switch for everyone: **Call compression** in
@@ -1136,8 +1164,9 @@ recording started):
 - `<time>-<name>.srt` for each session: what that person said, from speech to text (the model
   chosen on the Transcribe tab), timed to their own recording; a line with no speech under it
   (something the model made up out of silence, such as "Thank you.") is left out;
-- `<time>-multi.srt`: everyone's subtitles together in time order, each line starting with the
-  person's name in brackets, timed to the multitrack WAV;
+- `<time>-multi.srt`, or `<time>-mono.srt` with **Merged Mono** on (to match the mono WAV and
+  MP3): everyone's subtitles together in time order, each line starting with the person's name
+  in brackets, timed to the multitrack WAV (and the mono mix, which shares its clock);
 - `<time>-mono.wav`, with **Merged Mono** on: the multitrack WAV mixed down to one mono WAV,
   turned down as a whole if needed so it never clips; with Normalize Loudness on, the mix is
   then brought to -16 LUFS too;
@@ -1149,6 +1178,13 @@ The switches in the **Host a call** card on the Call tab, under the addresses (s
 on), choose what is made. **Multi Master** (on to start) makes the
 multitrack WAV and the combined subtitles; with it off, only each person's own WAV and subtitles
 are kept. **Merged Mono** makes the mono mix and shows only while Multi Master is on.
+**File Cleanup** (Settings > Call, off to start) keeps only a take's main files once everything
+after Stop is saved, subtitles included: with Merged Mono on, `<time>-mono.mp3` and
+`<time>-mono.srt`; with Multi Master on and Merged Mono off, `<time>-multi.wav` and
+`<time>-multi.srt`; every other file of the take is deleted. With Multi Master off, each
+person's `<time>-<name>.wav` and `.srt` are kept and only the backups and call copies are
+deleted. Nothing is deleted when a file to keep was not saved (for example, the subtitles
+failed), and the Call tab says so. Off keeps every file, as before.
 **Clean Audio** (off to start) runs each person's recording, the host's own included, through
 the Voice Isolator once every recording is in, before anything else is made from it: background
 noise, music and echo are removed and the voice is kept. It works on each `<time>-<name>.wav`, never on the backup, so the multitrack WAV, the mono mix and the subtitles are all made from clean
@@ -1218,6 +1254,14 @@ device and can be changed during a call and a recording. **Headphones** on an in
 more than two outputs show a pair list right of them (and of **Guest headphones**): the call
 plays the same mono sound on that pair only, 1-2 unless you pick another pair or **All
 channels**.
+
+**Headphone volume**, under **Headphones**, is the computer's own volume for the Headphones
+device: the same level the volume keys and the system's sound settings change, so it stays set
+after the app closes. The app does not change its sound to do it. On a Mac it is the device's
+volume, on Windows the output's volume, and on Linux the PipeWire output's volume (through
+`wpctl`, which comes with PipeWire's WirePlumber). A device the computer cannot turn up or down,
+such as many audio interfaces and HDMI outputs, shows the slider grayed out: use the device's
+own knob.
 
 If the microphone or headphones in use are unplugged during a call, the call goes on with the
 system's default and the You card says so in orange; once the chosen card is plugged in again,
@@ -1315,7 +1359,7 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
 ![Settings](docs/screenshots/settings.png)
 
 
-- **General**: theme (Auto, Dark, Light; Auto follows the system) and the save folder.
+- **General**: theme (Auto, Dark, Light; Auto follows the system), text size (Small, Default, Large, Larger: everything in the window grows or shrinks together, and a larger size makes the window bigger to fit) and the save folder.
   **Clean up transcripts** (on by default) tidies the final text of the Transcribe tab, call
   subtitles and the speech-to-text API: a phrase said three or more times in a row (a loop speech
   models sometimes fall into) is kept once, filler sounds such as "uh", "um" and "hmm" are taken
@@ -1565,6 +1609,9 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   outside port, the router picks a free one, the address shown uses it, and the card says so. The call port is
   separate from the local API's port: it takes calls from any address, carries only call
   traffic, and has no web page.
+  **File Cleanup** (off by default): after each recording this computer hosts, keeps only its
+  main files and deletes the rest of the take's files, once everything is saved (see the Host a
+  call switches above for which files).
 - **License**: when the model license was accepted, and a link to it.
 - **About**: version, build and commit; **Last Measured TTS Speed** (how many times faster than real time the last finished speech of 3 s or more was made, with the engine, GPU or CPU and the time; "Not measured yet" after the app starts); and **Read the full guide online**, which opens this guide in your web browser.
 
@@ -2102,6 +2149,37 @@ curl -s -X POST "http://127.0.0.1:8765/elevenlabs/v1/text-to-speech/Calm%20narra
 The [API Manual](aiVoiceTools-API-Manual.md) (section 15) has every tool and call with each field,
 examples, limits and errors.
 
+### Windows speech voices (SAPI)
+
+On Windows, the app's voices can also be used by programs that read aloud with Windows speech
+voices (SAPI 5): reading and document tools, ebook readers, and scripts that use the Windows
+speech voices. Each voice appears in the program's voice list as **aiVoiceTools - <name>**: the
+presets, your saved voices and designed voices (**aiVoiceTools - <name> (designed)**). One more,
+plain **aiVoiceTools**, speaks with whatever voice the app is set to.
+
+- **Turning it on:** on the **API** tab, with **Local API** on, turn on **Windows speech voices**
+  and answer the administrator prompt. Turning it off (one more prompt) takes the voices out of
+  the lists again. The installer carries them (the **Windows speech voices** option on its
+  features page, on by default); a copy installed without that option shows the row grayed out.
+- **How it works:** a small part of the app, loaded by Windows into the program that reads aloud,
+  sends the text to the Local API on this computer (127.0.0.1) and passes the speech back as it is
+  made. It has no voice model of its own, and nothing leaves the computer. Both 64-bit and 32-bit
+  programs are covered.
+- **When the app is closed:** the voices stay in the lists. The first speech starts the app and
+  waits for its voice model to load (up to 2 minutes), so the first sentence after starting the
+  computer takes a while. Keep **Local API** on: with it off the voices cannot speak.
+- **Speed:** speech starts after the voice model's usual wait (a few seconds with a GPU), so it
+  suits reading documents and books more than a screen reader that speaks every key press.
+  Windows Narrator uses its own voice list and does not show these voices.
+- **Long documents** are sent to the app a couple of thousand characters at a time, cut at the
+  end of a sentence, so speech starts sooner and any length works.
+- **Program settings:** the program's speed (rate) and volume are followed. Programs that light
+  up the word being read get word positions estimated from the text, so the highlight can run a
+  little ahead or behind.
+- **Updates:** the app checks at launch, and when an update carries a new version of the voices
+  it registers them again (one administrator prompt). If you cancel the prompt, the setting
+  turns off.
+
 ### Keys for the local API
 
 Since 0.3.12 the local API has two kinds of calls:
@@ -2446,6 +2524,11 @@ in Credits below.
   Hugging Face when first needed. The engine is our own, written for aiVoiceTools in Rust on
   ggml, and its output matches the reference implementation's.
 - **Tensor library:** [ggml](https://github.com/ggml-org/ggml) (MIT).
+- **Windows speech voices:** our own code, written for aiVoiceTools in Rust from Microsoft's
+  published SAPI 5 documentation. The idea of listing voices from a live list through SAPI's
+  voice list entry came from studying
+  [NaturalVoiceSAPIAdapter](https://github.com/gexgd0419/NaturalVoiceSAPIAdapter) by gexgd0419
+  (MIT); none of its code is used.
 - **MP3 encoder (MP3 Also):** our own, written for aiVoiceTools in Rust from the published MPEG-1
   Audio standard (ISO/IEC 11172-3, Layer III), using the standard's own Huffman code and
   filter bank tables.

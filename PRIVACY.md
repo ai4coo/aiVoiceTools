@@ -74,6 +74,14 @@ on this computer and send nothing anywhere. See [Calls](README.md#calls) for how
 When the Local API is on, it listens on `127.0.0.1` only, so only programs on the same computer can
 reach it. Other computers on your network and web pages from other sites cannot use it.
 
+## Windows speech voices
+
+On Windows, if you turn on **Windows speech voices** (API tab, off by default), programs that read
+aloud with Windows speech voices can use the app's voices. A small part of the app, loaded into
+that program, sends the text to the Local API on this computer (`127.0.0.1`) and plays back the
+speech; nothing leaves the computer. It keeps the voice list and the API port in the Windows
+registry, and it may start the app when the program speaks while the app is closed.
+
 ## Files you share
 
 An exported `.aivoice` file carries the voice and some facts about where it was made (the app
@@ -82,7 +90,7 @@ version, model, engine and the type of computer). It goes only where you send it
 ## Changes
 
 If a later version changes any of this, this page will say so with that release. This page was
-updated for 0.5.13, which adds LiveStream (0.5.8 added the call chat and Wait for host; 0.5.0 was
+updated for 0.6.4, which adds the Windows speech voices (0.5.13 added LiveStream, 0.5.8 added the call chat and Wait for host; 0.5.0 was
 the first release here with calls, the audio devices and the links above).
 
 Questions: open an issue on this repository.
