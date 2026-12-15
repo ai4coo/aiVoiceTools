@@ -825,7 +825,7 @@ curl -s -H "X-AVT-Key: $KEY" -X POST http://127.0.0.1:8765/v1/app/settings -H 'C
   -d '{"changes": {"seed": 7, "instruction": "A calm man with a deep voice."}}' > /dev/null
 ```
 
-LiveChat's switches are part of `stt` (send the whole `stt` object from `/v1/app/state`'s settings with the fields changed): `a_live_save_text` (a text file of the phrases), `a_live_record` (a WAV recording with a live `.srt`), `a_live_speak` (speak each phrase aloud) and `a_live_speak_voice` (the saved voice it speaks in, by name), `a_live_output` (an output from the status's `outputs`, or `null`) and `a_live_listen_while_speaking` (keep listening while the app speaks; on by default, for headphones) and `a_live_smart_ends` (Smart ends: the SAVA speech model ends a phrase when the sentence sounds finished; on by default; the model, 51 MB, downloads the first time LiveChat starts with it on) and `live_clean_voice` (Clean voice: the microphone is cleaned by the Voice Isolator realtime model before it is transcribed; off by default; used only where the status's `clean_voice_offered` is `true`; the model, 233 MB, downloads the first time LiveChat starts with it on). `clean_voice_speed` is the app's own measurement; leave it as it is. `file_clean_voice` is the Transcribe tab's Clean voice for files (the window's own transcripts; off by default). They are used the next time LiveChat is turned on; files go to the save folder. `a_live_model` is Record's speech model (a model id from `/v1/stt/models`; `null` is the default, Cohere 2B, or Cohere Nano until 2B is downloaded). `live_volume_db` (-24 to 12, 0 to start), `live_gate_db` (-50 to -20 dBFS, -35 to start) and `live_compression` (off to start) are Record's Volume, Noise Gate and Compression; these three are heard at once, while LiveChat is on too.
+LiveChat's switches are part of `stt` (send the whole `stt` object from `/v1/app/state`'s settings with the fields changed): `a_live_save_text` (a text file of the phrases), `a_live_record` (a WAV recording with a live `.srt`), `a_live_speak` (speak each phrase aloud) and `a_live_speak_voice` (the saved voice it speaks in, by name), `a_live_output` (an output from the status's `outputs`, or `null`) and `a_live_listen_while_speaking` (keep listening while the app speaks; on by default, for headphones) and `a_live_smart_ends` (Smart ends: the SAVA speech model ends a phrase when the sentence sounds finished; on by default; the model, 51 MB, downloads the first time LiveChat starts with it on) and `live_clean_voice` (Clean voice: the microphone is cleaned by the Voice Isolator realtime model before it is transcribed; off by default; used only where the status's `clean_voice_offered` is `true`; the model, 233 MB, downloads the first time LiveChat starts with it on). `clean_voice_speed` is the app's own measurement; leave it as it is. `file_clean_voice` is the Transcribe tab's Clean voice for files (the window's own transcripts; off by default). They are used the next time LiveChat is turned on; files go to the save folder. `a_live_model` is Record's speech model (a model id from `/v1/stt/models`; `null` is the default, Cohere 2B, or Cohere Nano until 2B is downloaded). `live_volume_db` (-24 to 12, 0 to start), `live_gate_db` (-50 to -30 dBFS, -40 to start) and `live_compression` (off to start) are Record's Volume, Noise Gate and Compression; these three are heard at once, while LiveChat is on too.
 
 Values for the settings most worth changing:
 
@@ -1014,10 +1014,10 @@ Requests without `Origin` run to the end (or until Stop is pressed in the window
 
 ### 11.7 Calls (the Call tab)
 
-Only the window and its web page press Call buttons and change call settings: with the program key these calls answer 403 (2.2), since a call reaches outside this computer with its microphone. `POST /v1/app/call` (the page's own call) presses a Call tab button: `{"action": ...}` with `host_on` (also joins your own call), `host_off`, `start_host` (joins your own call again after it was left), `call_remote` (with `address`), `hang_up`, `rename` (with `session` and `name`), `mute` (with `session` and `muted`), `record` (with `on`: Record or Stop, the host's computer only) or `sound` (with `session`, `gate_db` from -50 to -20, `compression` and `volume_db` from -24 to 12, unchanged when left out: a session's Noise Gate, Compression and Volume, the host's computer only). `hang_up` is for guests (the host uses `host_off`). `hang_up` and `host_off` are refused while recording, and after Stop until the recordings are saved (`may_hang_up` in `call`). The call's sound plays on the computer running the app, through the microphone and headphones chosen in its window. Host on and Call Remote finish in the background; follow them in `call` of `/v1/app/state` (`host_on`, `address`, `status`, `in_call`, `sessions`, `recording`, `saving`, `may_hang_up`, `may_record`; each session has `gate_db`, `compression`, `volume_db`, `upload` (empty, `waiting` or `saved`) and `applied`: the `gate_db`, `compression` and `volume_db` that session's own computer says it sends its microphone with, or null before it has sent sound).
+Only the window and its web page press Call buttons and change call settings: with the program key these calls answer 403 (2.2), since a call reaches outside this computer with its microphone. `POST /v1/app/call` (the page's own call) presses a Call tab button: `{"action": ...}` with `host_on` (also joins your own call), `host_off`, `start_host` (joins your own call again after it was left), `call_remote` (with `address`), `hang_up`, `rename` (with `session` and `name`), `mute` (with `session` and `muted`), `record` (with `on`: Record or Stop, the host's computer only) or `sound` (with `session`, `gate_db` from -50 to -30, `compression` and `volume_db` from -24 to 12, unchanged when left out: a session's Noise Gate, Compression and Volume, the host's computer only). `hang_up` is for guests (the host uses `host_off`). `hang_up` and `host_off` are refused while recording, and after Stop until the recordings are saved (`may_hang_up` in `call`). The call's sound plays on the computer running the app, through the microphone and headphones chosen in its window. Host on and Call Remote finish in the background; follow them in `call` of `/v1/app/state` (`host_on`, `address`, `status`, `in_call`, `sessions`, `recording`, `saving`, `may_hang_up`, `may_record`; each session has `gate_db`, `compression`, `volume_db`, `upload` (empty, `waiting` or `saved`) and `applied`: the `gate_db`, `compression` and `volume_db` that session's own computer says it sends its microphone with, or null before it has sent sound).
 
 
-The settings `call_own_port_on` and `call_own_port` (Settings > Call) change only from the window or its page. `call_multi_master`, `call_merged_mono`, `call_clean_audio` and `call_normalize` (the Call tab's Host a call card: Multi Master, with Merged Mono, Clean Audio and Normalize Loudness under it) change with `POST /v1/app/settings` like the others in 9.4, with either key.
+The settings `call_own_port_on` and `call_own_port` (Settings > Call) change only from the window or its page. `call_file_cleanup` (Settings > Call > File Cleanup, which deletes a take's files other than its main ones) changes only from the window. `call_multi_master`, `call_merged_mono`, `call_clean_audio` and `call_normalize` (the Call tab's Host a call card: Multi Master, with Merged Mono, Clean Audio and Normalize Loudness under it) change with `POST /v1/app/settings` like the others in 9.4, with either key.
 
 `speak_normalize` (`true` or `false`, Settings > Sound > Normalize speech, called Normalize saved files before 0.5.0) brings each WAV the app saves, and each WAV answer of `/v1/audio/speech` and the ElevenLabs-compatible calls, to -16 LUFS, and gives a PCM stream a steady gain toward it (a speech request's own `normalize` and `loudness` win, 4.1), and `stt.normalize` (Normalize before transcribing) is the default of the speech-to-text `normalize` field; both change the same way. `call_normalize` brings each recording of a take to -16 LUFS after Clean Audio and before the multitrack is made; the live call is never changed. Normalizing measures the EBU R128 way (ITU-R BS.1770 integrated loudness) raises the level to the target, then holds the true peak at or under -1 dBTP with a look-ahead limiter (about 2 ms ahead, 80 ms release), so it lands within about 0.2 LU of the target even with sharp peaks.
 
@@ -1263,3 +1263,33 @@ Errors are `{"detail": {"status": "...", "message": "..."}}`:
 | 503 | `unavailable` | The model is loading or there is none, or the Audiobook tab is making a book (try again later). |
 
 The program name shown in the API tab is the `X-Program` header, or `elevenlabs`.
+
+------------------------------------------------------------------------
+
+## 16. Windows speech voices (SAPI 5)
+
+On Windows, **API** tab > **Windows speech voices** (shown while the Local API is on) lists the
+app's voices in programs that speak with Windows SAPI 5 voices. Nothing new is added to the API:
+a small DLL loaded into those programs uses the calls above, as the program `SAPI` (the **API**
+tab shows it by that name).
+
+- **Voice list:** each time a program lists voices, the DLL asks `GET /v1/voices` (it waits at
+  most about 2 seconds) and lists each name as `aiVoiceTools - <name>`, after one plain
+  `aiVoiceTools` voice that sends no `voice` (the app's own default). The list is kept in
+  `HKEY_CURRENT_USER\Software\aiVoiceTools\SapiVoices`, so the voices stay listed while the app is
+  closed.
+- **Speech:** each run of text (cut into pieces of at most 2,000 characters at sentence ends) is `POST /v1/audio/speech` with `"response_format": "pcm"`,
+  `"sample_bits": 16`, the voice's name, and `speed` from the program's rate (SAPI's -10 to 10 is
+  0.5 to 2.0). The PCM (24 kHz, 16-bit, mono) goes to the program as it arrives; its volume is
+  applied by the DLL.
+- **Stop:** when the program stops speech, the DLL closes the connection, and the app ends that job
+  at its next piece.
+- **Port:** the app writes its API port to `HKEY_CURRENT_USER\Software\aiVoiceTools`, value
+  `ApiPort`, each time the API starts; the DLL uses 8765 until then.
+- **App closed:** when nothing answers on the port, the DLL starts the app once and waits up to
+  2 minutes, also through `503` (the voice model loads) and `429` (four requests already running)
+  answers. `409` (a call) fails the speech at once.
+- **Registration:** `<app folder>\sapi\x64\aivoicetools_sapi.dll` and `\x86\` register themselves
+  with `regsvr32` (the app runs both, as administrator, when the setting is turned on): the engine
+  and voice-list classes, `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices\TokenEnums\aiVoiceTools`,
+  and `HKEY_LOCAL_MACHINE\SOFTWARE\aiVoiceTools\Sapi` (`Version`, `Path`), in each registry view.
