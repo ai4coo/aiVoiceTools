@@ -10,7 +10,7 @@ On the Mac, `mlx-sys` also brings in mlx-c and what it builds with: MLX by Apple
 
 The voice, transcription, speech detection and voice isolation models are not part of the download. The app fetches them the first time they are needed, and their licenses are listed under Credits in the [README](README.md#credits). Their notices are below.
 
-This list is for aiVoiceTools 0.6.4 and has 491 entries.
+This list is for aiVoiceTools 0.6.7 and has 492 entries.
 
 | Component | Version | License | Used on |
 |---|---|---|---|
@@ -411,6 +411,7 @@ This list is for aiVoiceTools 0.6.4 and has 491 entries.
 | type-map | 0.5.1 | MIT/Apache-2.0 | Mac, Windows, Linux |
 | typenum | 1.20.1 | MIT OR Apache-2.0 | Mac, Windows, Linux |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | Mac, Windows, Linux |
+| unicode-normalization | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | Mac, Windows, Linux |
 | unicode-normalization-alignments | 0.1.12 | MIT/Apache-2.0 | Mac, Windows, Linux |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | Mac, Windows, Linux |
 | unicode-width | 0.2.3 | MIT OR Apache-2.0 | Mac, Windows, Linux |

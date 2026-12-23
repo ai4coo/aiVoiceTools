@@ -90,7 +90,7 @@ version, model, engine and the type of computer). It goes only where you send it
 ## Changes
 
 If a later version changes any of this, this page will say so with that release. This page was
-updated for 0.6.4, which adds the Windows speech voices (0.5.13 added LiveStream, 0.5.8 added the call chat and Wait for host; 0.5.0 was
+updated for 0.6.7, which adds two more models downloaded from Hugging Face only when you pick them: Supertonic 3 (CPU Only, only after you accept its license) and Parakeet 0.6B v3 for speech to text (0.6.4 added the Windows speech voices, 0.5.13 added LiveStream, 0.5.8 added the call chat and Wait for host; 0.5.0 was
 the first release here with calls, the audio devices and the links above).
 
 Questions: open an issue on this repository.

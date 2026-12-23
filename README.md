@@ -1,7 +1,7 @@
 # aiVoiceTools
 
 Turns text into natural speech on your computer with the Breeze-TTS-2 and MOSS-TTS-Local voice
-models, writes speech down as text, and hosts or joins voice calls. Everything runs on this
+models (or Supertonic 3 on a computer without a GPU), writes speech down as text, and hosts or joins voice calls. Everything runs on this
 computer: no account, no upload. Type or paste text, open a subtitle file, or let another app ask
 for speech, then play it at once, save it as a WAV or MP3 file (or both), or both play and save.
 
@@ -11,13 +11,10 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
 <!-- toc -->
 **Contents**
 
-- [What's new: the Audiobook tab](#whats-new-the-audiobook-tab)
-- [What's new in 0.6](#whats-new-in-06)
-- [What's new in 0.5.8](#whats-new-in-058)
-- [What's new in 0.5](#whats-new-in-05)
 - [Install](#install)
   - [Pre-release limitation: Windows with Secure Boot on](#pre-release-limitation-windows-with-secure-boot-on)
 - [First run: the voice model](#first-run-the-voice-model)
+  - [Supertonic 3 (CPU Only, no GPU needed)](#supertonic-3-cpu-only-no-gpu-needed)
 - [The window](#the-window)
 - [Speaking text](#speaking-text)
   - [Fixed length (MOSS-TTS)](#fixed-length-moss-tts)
@@ -52,127 +49,12 @@ Runs on a Mac with Apple Silicon (M1 or later) and macOS 14 or later, on 64-bit 
   - [LiveStream to an Icecast server](#livestream-to-an-icecast-server)
   - [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg)
   - [Cohere Transcribe 2 models](#cohere-transcribe-2-models)
+  - [Parakeet model](#parakeet-model)
 - [Future features](#future-features)
+- [Model licenses](#model-licenses)
 - [License](#license)
 - [Credits](#credits)
 <!-- /toc -->
-
-## What's new: the Audiobook tab
-
-- **Audiobook tab** (next to Transcribe): open an EPUB or a plain-text book and Make turns it into an
-  audiobook, one MP3 per chapter (mono, 64 kbit/s, made with the app's own encoder), tagged with
-  the title, author, track number and cover. Chapters off joins them into one MP3 with chapter
-  marks. A stopped or crashed book goes on at its next chapter. EPUBs with DRM copy protection
-  are refused, never unlocked. See [Audiobooks](#audiobooks).
-- **Verify audio** (Audiobook tab, on by default): each piece is written down with speech to
-  text and checked against the book. A piece with too many wrong words is made again, up to 3
-  times, then the book pauses so you can fix the text, keep the take or end there.
-- **M4B audiobooks** (Audiobook tab > Format > M4B): one audiobook file with chapters that
-  audiobook players show, the title, author and cover, and "Audiobook" marked so players keep
-  your place. AAC, mono, 64 kbit/s (96 on Windows). Mac and Windows use their own built-in AAC
-  encoder; Linux uses the ffmpeg you install. See
-  [M4B on Linux needs ffmpeg](#m4b-on-linux-needs-ffmpeg).
-
-## What's new in 0.6
-
-The full list is in the [release notes](https://github.com/ai4coo/aiVoiceTools/releases).
-
-- **Cohere 2B is the default speech-to-text model** (faster and more accurate than Large v3
-  Turbo, which is gone). **Whisper Large v3 (translations)** stays for Translate to English. See
-  [Cohere Transcribe 2 models](#cohere-transcribe-2-models).
-- **MOSS-TTS-Local is faster:** about 5x on AMD Radeon cards on Windows, about twice as fast on
-  CUDA builds, and its sound decoder works while the next frames are made.
-- **Settings > Text size** (Small, Default, Large, Larger) grows or shrinks everything in the
-  window, and the window fits itself to the size.
-- **Record shows a running timer** at the right of its row, for the Transcribe tab's Record and a
-  call's take; after Stop it shows the take's length.
-- **Calls:** a light beside each person's **Noise Gate** shows red while the gate fades their
-  sound out; the Noise Gate goes from -50 to -30 dB and starts at -40 dB; a **Headphone volume**
-  row; call audio no longer turns garbled after a short dropout (the playback buffer waits a
-  little longer when the sound runs dry); combined subtitles are named `<time>-mono.srt` with
-  Merged Mono, and a **File Cleanup** setting; the silent microphone warnings are gone.
-- **Windows speech voices:** the app's voices can be used from Windows speech programs (off by
-  default). See [Windows speech voices (SAPI)](#windows-speech-voices-sapi).
-
-## What's new in 0.5.8
-
-Mostly calls. The full list is in the [release notes](https://github.com/ai4coo/aiVoiceTools/releases).
-
-- **Call chat:** text chat under the sessions list for the host and every guest, up to 1,000
-  characters a message, with clickable web links. It fills the room left in the window and is
-  saved with each recording as `<time>-chat.txt`. See [Calls](#calls).
-- **Call a guest / Wait for host:** when the host can't be reached from the Internet, the guest
-  waits and the host calls it, so only one of the two computers needs an open port.
-- **Port 7171 by default:** Host uses UDP port 7171, or a random port when 7171 is taken; **Call
-  port** in Settings starts at 7171 too.
-- **Kick** sits right of each guest's name. A kicked Local guest, App Input or Browser Input has
-  its switch turned off, so it can be turned on again.
-- **Fold the call cards:** an arrow on the **Host a call** and **Join a call** headings folds the
-  card while the call goes on. **Record** folds the Host card and **Stop** opens it again.
-- **Switch microphone and headphones mid-call,** even while recording, without dropping. If one is
-  unplugged, the call falls back to the system default and goes back when it returns.
-- **Channel list for audio interfaces:** an interface with more than two inputs shows a channel
-  list right of the microphone, with the interface's own channel names on a Mac (for example
-  "5: Analog 1"). Only that channel is heard (channel 1 to start), so the interface's other inputs
-  and loopback channels never reach the call. **Headphones** on such an interface get a pair list
-  the same way (1-2 to start, or All channels): the call plays on that pair only, for example 3-4
-  when your headphones are fed from outputs 3 and 4. Both are kept for each device and can be
-  changed during a call.
-- **No more stuck takes:** a guest's recording that makes no progress for 60 seconds after Stop
-  is taken from the host's call copy instead.
-- **One Call compression switch** in Settings, Sound, for every seat (still applied to each
-  person's own track). **Noise Gate** starts at -40 dB for calls and Record.
-- **Meters** for App Input and Browser Input show the app's sound before Mute, so they move while
-  muted. A blinking **Call Record** light in the bottom row shows a call is being recorded, and
-  **Open folder** opens the last recording again.
-- **New release files:** a zipped MSI for Windows (Vulkan and CUDA) and a Vulkan and a CUDA deb
-  for Linux. See [Install](#install).
-- A [Future features](#future-features) list: the Audiobook tab and IPv6 calls.
-
-## What's new in 0.5
-
-The big changes since 0.3.0:
-
-- **Normalize speech for the local API (0.5).** With Normalize speech on, the API's WAV answers
-  land at -16 LUFS like saved files, a request can ask for its own `loudness` (such as -14 for
-  video), and the PCM stream gets a steady gain learned for each voice. Noise Gate, Compression and
-  Normalize run in that order everywhere. See [Settings](#settings).
-- **Our own MP3 encoder.** MP3 saving uses an encoder written for the app; no outside MP3 library
-  is carried. Speak and Transcribe have a WAV, MP3 or Both **Format** row; a call saves
-  `<time>-mono.mp3` beside the mono WAV whenever **Merged Mono** is on.
-
-- **48 kHz speech with MOSS-TTS-Local.** The MOSS-TTS-Local 1.5 engine speaks at 48 kHz (twice
-  the 24 kHz of before), with voice clones encoded on the GPU when there is room. It is now the only
-  MOSS engine. See [Speaking text](#speaking-text).
-- **24-bit WAV everywhere.** Every WAV the app saves, and every WAV the local API sends, is
-  24-bit. Older 16-bit files still open. See [Saved files](#saved-files).
-- **A full Call tab.** See [Calls](#calls).
-  - **Host a call** or **Join a call** with other copies of aiVoiceTools, over the Internet or a
-    local network, with clear 48 kHz voice. The app opens the router port for you when it can.
-  - **Local guest:** a second person at the host's computer joins on their own USB headset.
-  - **App Input** and **Browser Input:** another app (a music player, an AI voice app) and a web
-    browser (someone on a web call) join the call as guests, through the aiVT audio devices on
-    Mac, Windows and Linux. The app sets up and updates these devices itself.
-  - **Mix-minus:** everyone, apps included, hears everyone else and never themselves.
-  - **Recording:** each person's own recording, a multitrack WAV with one channel per person, a
-    mono mix, and subtitles for each person and for the whole call. Clean Audio and Normalize
-    Loudness are there if you want them.
-- **WAV or MP3:** save speech and recordings as WAV, MP3 or both; a call's mono mix is always
-  saved as both.
-- **Voice Isolator:** **Clean voice** takes background noise out of the microphone (Record) or a
-  file before it is transcribed, and **Clean Audio** does the same for call recordings.
-- **Record:** live speech to text from the microphone, with **Smart ends** (it knows when you
-  have finished a sentence), **Separate Speakers**, and the microphone's Volume, Noise Gate and
-  Compression. See [Transcribing speech](#transcribing-speech).
-- **A new layout:** the same headed sections on every tab, one option per row with its help
-  beside it, rows that hide when they don't apply, and Settings behind the sliders button at
-  the top right.
-- **Pace and pause tags** (`[slow]`, `[fast]`, `[pause 2s]`) that work with every voice, and a
-  **Pronunciation dictionary**. See [Pace and pauses](#pace-and-pauses).
-- **MCP server** for AI agents on the local API. See
-  [MCP server and ElevenLabs-compatible API](#mcp-server-and-elevenlabs-compatible-api).
-- **One installer per computer:** the Mac DMG and the Windows MSI carry everything, the audio
-  devices included.
 
 ## Install
 
@@ -247,14 +129,15 @@ the program itself) brings the open window to the front instead of starting a se
 
 A new install speaks with Breeze-TTS-2, using its 8-bit GGUF file from
 [HoppouAI](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp) (Standard, 3.6 GB): a small download
-of decent quality, on every computer, with or without a GPU. It downloads once you accept the
-Breeze-TTS-2 license (below). Afterward, **Settings > Model** picks any other Breeze size, and
-**Settings > Model > Engine Choice** switches to MOSS-TTS-Local 1.5. An install that already has
-settings keeps the engine and size it speaks with.
+of decent quality. A computer with no GPU at all starts with
+[Supertonic 3](#supertonic-3-cpu-only-no-gpu-needed) instead. Either one downloads only once you
+accept that model's license (see [Model licenses](#model-licenses)). Afterward, **Settings >
+Model** picks any other Breeze size, and **Settings > Model > Engine Choice** switches to
+MOSS-TTS-Local 1.5 or Supertonic 3 (CPU Only). An install that already has settings keeps the
+engine and size it speaks with.
 
 [Breeze-TTS-2 by BreezeBlue](https://huggingface.co/BreezeBlue/Breeze-TTS-2) is a separate
-download. Its weights come under their own license, the
-[BreezeBlue Research and Non-Commercial License Agreement](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE).
+download, under its own non-commercial license (see [Model licenses](#model-licenses)).
 When Breeze-TTS-2 is the family in use, the app shows that license; **Accept and download** fetches
 the first model: the 8-bit file on a new install. An install from before 0.5.13 that turns to
 Breeze-TTS-2 for the first time starts as follows. A Mac with Apple silicon starts with the MLX HQ16-bit model
@@ -298,6 +181,45 @@ repository's current revision, and on a Mac with Apple silicon every copy conver
 When Hugging Face cannot be reached the app shows the list from last time, or the three models
 above and the MLX default.
 Each download is checked against its published SHA-256, where the hub gives one, before it is used.
+
+### Supertonic 3 (CPU Only, no GPU needed)
+
+[Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone is a small model (about
+400 MB) that runs on the CPU alone, faster than real time, and reads 31 languages. It speaks only
+with its 10 built-in voices (Female 1-5, Male 1-5) and cannot clone voices or use saved voices.
+It is labeled **Supertonic 3 (CPU Only)** in Engine Choice, so it is not picked by accident on a
+computer with a GPU, where Breeze-TTS-2 and MOSS-TTS-Local sound better.
+
+While it is the engine, every place that offers voices offers only its 10:
+
+- **Speak:** the Voice card shows **Voice** (with **Try it**) and **Language** in place of Voice
+  source, Preset, Description, Seed and Save as voice. Fixed length and the Advanced rows
+  (Strictness, Max length) are hidden, since they do nothing for it; Speed works as with the other
+  engines.
+- **Several voices in one text:** `[voice1=Female 2]` at the start, then `[voice1]`, switches
+  between built-in voices. A seed, a description or a saved voice in a definition is refused with
+  a message that says so. Sound tags such as `[sigh]` or `(laugh)` are left out, not read aloud.
+- **Subtitles:** each speaker in the Speakers table gets **Auto** (a female or male built-in voice
+  by the speaker's gender, the same one every time) or a built-in voice picked by hand.
+- **Voices:** the tab lists the 10 voices with **Try it** and **Use**. Cloning, voice design and
+  saved voices come back with Breeze-TTS-2 or MOSS-TTS-Local; your saved voices are kept.
+- **Audiobook:** **Voice** picks the built-in voice the book is read in.
+- **Record (Transcribe tab):** **Speak** says each phrase in a built-in voice.
+- **Help** describes only what Supertonic 3 does; **Settings** hides Engine threads, GPU and the
+  MOSS-TTS **Advanced (Danger)** rows, which do nothing for it.
+- **MCP agents:** `tools/list` leaves out `design_voice` and `save_voice`, and `speak` takes no
+  `instruction` or `seed`.
+- **Local API:** `voice` names a built-in voice (`Female 2` or `F2`); `instruction`, `ref_audio_path`
+  and `ref_text` are refused with 400, and `seed`, `cfg_scale` and `max_frames` are ignored.
+  `GET /v1/voices` lists the 10 voices. A request's `language` picks the language it reads.
+
+It is never part of the app and never downloads by itself. When Supertonic 3 is the engine, the
+app shows its license first: **Accept and download** fetches Supertone's own files from Hugging
+Face (pinned to one revision, the model files checked against their SHA-256), **Use Breeze-TTS-2
+instead** switches engines and downloads nothing, and **Not now** leaves it for later. Its license
+has rules for what you make with it; see [Model licenses](#model-licenses). The engine is our own,
+written for aiVoiceTools in Rust from the published model files; on the same text and voice its
+audio matches Supertone's reference output.
 
 ## The window
 
@@ -676,19 +598,20 @@ file plays while it is made, as typed text does.
 ## Transcribing speech
 
 The **Transcribe** tab writes speech down, with our own speech-to-text engines. Pick the model in
-**Speech model** (Use File); **Default** is Cohere 2B (Faster/Accurate). Record has its own **Speech model** menu,
+**Speech model** (Use File); **Default** is Cohere 2B (Best English). Record has its own **Speech model** menu,
 which lists the models downloaded on this computer.
 
 | Model | Download | Good for |
 | --- | --- | --- |
-| Cohere 2B (Faster/Accurate) | 4.3 GB | The default: the most accurate, and fast on a GPU |
-| Cohere Nano | 915 MB | Quick, and it writes nothing when no one speaks (good for subtitles) |
-| Whisper Large v3 (translations) | 3.1 GB | Translates into English, and writes the languages Cohere does not; the slowest |
+| Cohere 2B (Best English) | 4.3 GB | The default: the most accurate, and fast on a GPU |
+| Cohere Nano (Fast English) | 915 MB | Quick, and it writes nothing when no one speaks (good for subtitles) |
+| Parakeet 0.6B v3 (Fast Non-English) | 2.5 GB | The fastest; writes 25 European languages, 16 of them ones Cohere does not (such as Swedish, Russian and Czech); a little less accurate than Cohere in English |
+| Whisper Large v3 (Translate to English) | 3.1 GB | Translates into English, and writes the languages Cohere and Parakeet do not; the slowest |
 
 Both Cohere models download by themselves after install (Nano first, one at a time; a model
 already on the computer is never fetched again; a download that is cancelled or fails tries again
 at the next launch). Until Cohere 2B is downloaded, Cohere Nano stands in for the default, and the
-**Speech model** row says so. Whisper Large v3 (translations) downloads from its **Download** button. Call
+**Speech model** row says so. Parakeet and Whisper Large v3 (Translate to English) download from their **Download** button. Call
 subtitles, Audiobook **Verify audio** and API requests that name no model use the Transcribe tab's
 **Speech model**.
 
@@ -697,11 +620,55 @@ calls. A saved choice of it uses the default instead; its download stays in the 
 until you delete it.
 
 Cohere writes 14 languages (Arabic, German, Greek, English, Spanish, French, Italian, Japanese,
-Korean, Dutch, Polish, Portuguese, Vietnamese and Chinese) and does not translate. A transcript in
-another language, or Translate to English, is made by a downloaded Whisper model instead; see
-[Cohere Transcribe 2 models](#cohere-transcribe-2-models).
+Korean, Dutch, Polish, Portuguese, Vietnamese and Chinese) and does not translate. With a Cohere model chosen, a transcript in one of the 16 European
+languages Parakeet writes and Cohere does not (Bulgarian, Czech, Danish, Estonian, Finnish,
+Croatian, Hungarian, Lithuanian, Latvian, Maltese, Romanian, Russian, Slovak, Slovenian, Swedish
+and Ukrainian) is made by Parakeet 0.6B v3 (Fast Non-English) when it is downloaded. Any other
+language, or Translate to English, is made by Whisper Large v3 (Translate to English); see
+[Cohere Transcribe 2 models](#cohere-transcribe-2-models). This holds for Transcribe, Record,
+call subtitles and the API. Parakeet writes 25 European languages (see
+[Parakeet model](#parakeet-model)) and hands other languages and translations to Whisper the
+same way.
 
-Whisper Large v3 (translations) is OpenAI's Whisper large-v3 model: the app downloads OpenAI's own published
+**Languages by model.** Every language Cohere or Parakeet writes; Whisper Large v3 writes all of
+these, and the 70 more listed under the table (100 in all).
+
+| Language | Cohere 2B (Best English) and Cohere Nano (Fast English) | Parakeet 0.6B v3 (Fast Non-English) | Whisper Large v3 (Translate to English) |
+| --- | :---: | :---: | :---: |
+| Arabic | Yes |  | Yes |
+| Bulgarian |  | Yes | Yes |
+| Chinese | Yes |  | Yes |
+| Croatian |  | Yes | Yes |
+| Czech |  | Yes | Yes |
+| Danish |  | Yes | Yes |
+| Dutch | Yes | Yes | Yes |
+| English | Yes | Yes | Yes |
+| Estonian |  | Yes | Yes |
+| Finnish |  | Yes | Yes |
+| French | Yes | Yes | Yes |
+| German | Yes | Yes | Yes |
+| Greek | Yes | Yes | Yes |
+| Hungarian |  | Yes | Yes |
+| Italian | Yes | Yes | Yes |
+| Japanese | Yes |  | Yes |
+| Korean | Yes |  | Yes |
+| Latvian |  | Yes | Yes |
+| Lithuanian |  | Yes | Yes |
+| Maltese |  | Yes | Yes |
+| Polish | Yes | Yes | Yes |
+| Portuguese | Yes | Yes | Yes |
+| Romanian |  | Yes | Yes |
+| Russian |  | Yes | Yes |
+| Slovak |  | Yes | Yes |
+| Slovenian |  | Yes | Yes |
+| Spanish | Yes | Yes | Yes |
+| Swedish |  | Yes | Yes |
+| Ukrainian |  | Yes | Yes |
+| Vietnamese | Yes |  | Yes |
+
+Whisper Large v3 (Translate to English) only, 70 more: Afrikaans, Albanian, Amharic, Armenian, Assamese, Azerbaijani, Bashkir, Basque, Belarusian, Bengali, Bosnian, Breton, Burmese, Cantonese, Catalan, Faroese, Galician, Georgian, Gujarati, Haitian Creole, Hausa, Hawaiian, Hebrew, Hindi, Icelandic, Indonesian, Javanese, Kannada, Kazakh, Khmer, Lao, Latin, Lingala, Luxembourgish, Macedonian, Malagasy, Malay, Malayalam, Maori, Marathi, Mongolian, Nepali, Norwegian, Norwegian Nynorsk, Occitan, Pashto, Persian, Punjabi, Sanskrit, Serbian, Shona, Sindhi, Sinhala, Somali, Sundanese, Swahili, Tagalog, Tajik, Tamil, Tatar, Telugu, Thai, Tibetan, Turkish, Turkmen, Urdu, Uzbek, Welsh, Yiddish, Yoruba.
+
+Whisper Large v3 (Translate to English) is OpenAI's Whisper large-v3 model: the app downloads OpenAI's own published
 weights from Hugging Face (`openai/whisper-large-v3`: its `model.safetensors`, `config.json`,
 `generation_config.json` and `tokenizer.json`), not a copy converted by someone else, and reads
 them with our own engine.
@@ -710,7 +677,7 @@ them with our own engine.
 
 | Model | Time | Accuracy |
 | --- | --- | --- |
-| Cohere 2B (Faster/Accurate) | 2 min 58 s (about 25x real time) | 11 of 14 spot checks right |
+| Cohere 2B (Best English) | 2 min 58 s (about 25x real time) | 11 of 14 spot checks right |
 | Whisper Large v3 Turbo | 4 min 59 s (about 15x real time) | Left out a whole 28-second passage |
 
 Cohere 2B took about 40% less time, and was the more accurate. A long recording makes a fairer
@@ -735,8 +702,9 @@ GPU light on the bottom bar is green and says **GPU in use** (or **CPU in use** 
 the CPU).
 
 - **Translate to English** writes the speech in English, whatever language it is in. Only Whisper
-  Large v3 (translations) translates: with a Cohere model chosen, it makes the translation when it is
-  downloaded.
+  Large v3 (Translate to English) translates: with a Cohere or Parakeet model chosen, it makes the
+  translation when it is downloaded. With the switch off, no model translates; each writes the
+  language it hears.
 - **Clean voice** cleans the file's audio before it is transcribed: the Voice Isolator model keeps
   the voices and removes background noise, music and echo. The model (256 MB) downloads into the
   models folder the first time. It is quick on a GPU; on the CPU it takes several times as long
@@ -764,6 +732,11 @@ while recording; a timer at the right of its row shows how long it has run) list
 microphone and writes down what it hears, one phrase at a time, so another program on this computer (for example a chat bot) can
 hold a spoken conversation with you. The button shows while the switch at the top of the tab is
 on **Record**.
+
+While recording, **‖ Pause** beside Stop pauses it: what is heard while paused is not written
+down and is left out of the saved text, subtitles and audio, with no gap in them (the subtitles'
+times still match the audio). The timer holds still and the button reads **● Resume**; click it to
+go on in the same files. Each phrase's time of day in the saved text still counts the paused time.
 
 ![The Transcribe tab, Record](docs/screenshots/transcribe-record.png)
 
@@ -855,6 +828,11 @@ input, output, voice and switches. Other apps cannot turn Record on; only the wi
   nothing you say is lost. Use headphones with it: with speakers, the microphone would write
   down the app's own voice. Turned off, Record stops listening while the app speaks (and for
   half a second after).
+- **Translate to English** (in Phrases, off by default) writes each phrase in English, whatever
+  language is spoken, in the transcript, the text file, the subtitles, the API stream and what
+  Speak says. As on Use File, Whisper Large v3 (translations) does the translating, so it must be
+  downloaded (Use File's Speech model menu); if it is not, Record says so when it is turned on.
+  Whisper is slower than Cohere, so phrases show a little later.
 - **Separate Speakers** tells voices apart. Each time the speaker changes, the time and the speaker's
   name (**Speaker 1**, **Speaker 2**, ...) are written before what they say: in the transcript,
   the text file, the subtitles (as `[Speaker 2]` at the start of the line) and the API stream.
@@ -901,8 +879,8 @@ Once the call is going, the arrow at the right end of the **Host a call** headin
 to its Host row, as turning Host off would, but the call keeps going: the addresses, Call a
 guest, App Input, Browser Input, Local guest and the recording rows hide until you press the
 arrow again. Pressing **Record** folds it too, and Stop opens it again. While a take records, a
-timer (H:MM:SS) at the right of the Record row shows how long it has run; after Stop it shows the
-take's length. A guest's **Join a call** card has the same
+timer (H:MM:SS) at the right of the Record row shows how long it has run (paused time left out);
+after Stop it shows the take's length. A guest's **Join a call** card has the same
 arrow while in a call. Each card opens again when its call ends.
 
 Behind a router the address shown is the outside (Internet) address. On the same local network,
@@ -1040,7 +1018,7 @@ and mute only itself. The names show in full, up to 40 characters. A muted sessi
 one **Mute**, linked between the host and that session: either side can turn it on or off, the
 last change wins, and both see the same. Everyone who joins the host's call (remote callers, App
 Input, Browser Input and the Local guest) starts muted: the host, or the guest itself, turns
-**Mute** off once they are ready. The host's own row starts open. The **Status** light beside each name shows
+**Mute** off once they are ready. The host's own row starts open. During a call the **spacebar** turns your own **Mute** on and off, on any tab, except while you are typing in a text box. The **Status** light beside each name shows
 the share of its sound packets lost in the last minute: green under 4%, yellow from 4% to 15%, red
 over 15%, and red at once after a second with no sound at all. Hovering over it shows
 the numbers: packets lost, the round trip to the host, jitter (how unevenly packets arrive)
@@ -1072,8 +1050,8 @@ closed). The light right of each Noise Gate is red while the gate fades that per
 and gray while the sound passes (and while muted). It opens exactly at the level chosen: with the gate at -30 dB and no one speaking,
 nothing goes out and the seat's meter stays empty. For a quiet microphone (such as a low line
 input), move the slider down under the voice. Only the host's computer sets them, for every session including its
-own; a remote sees its own. Compression is one switch for everyone: **Call compression** in
-Settings, Sound (2:1, never over -3 dB, the same compressor as for speech made in the app). It
+own; a remote sees its own. Compression is one switch for everyone: **Compression** in
+Settings, Sound (2:1, never over -3 dB), the same switch as for speech made in the app. It
 is still applied to each person's own track, and the host's setting is used for every guest.
 The host's computer remembers Volume and Noise Gate by name: when a
 name it has set them for is in the call again (App Input and Browser Input included), it gets the same
@@ -1123,6 +1101,17 @@ guest leaves or gives up), the host stops waiting and uses that guest's call cop
 still finishes; the take's note says so. A guest the host heard nothing of is left out, with a
 note.
 
+**‖ Pause** beside Stop (host only) pauses the take without ending it: the call goes on as
+before, the timer holds still and the button reads **● Resume**, and the others see "Recording
+paused". Nothing said while paused is kept in any file on any computer: every recording,
+`<time>-<name>-backup.wav` included, along with the call copies and the incoming copies, gets
+silence for the paused time, so they keep their length and line up (the copies of the call as
+heard stay silent for half a second after Resume too, for sound still on its way). The finished
+files (each `<time>-<name>.wav`, the multitrack, mono and MP3 files, and the subtitles) leave
+the paused time out altogether, cut from each voice at the same moment. A guest on an app
+version from before Pause still records itself while paused; its finished files are cut as
+usual, but its own backup keeps that time, and the take's note names it. Stop while paused ends the take as usual.
+
 Hanging up (turning **Join** off) is grayed out while recording, and after Stop until the recordings are safe: for a
 guest until the host has its recording, and for the host (with Host off) until every guest's
 recording is saved. A guest whose recording could not be sent after five tries may hang up; its
@@ -1147,7 +1136,8 @@ recording started):
   `<time>-<name> 3-backup.wav`, since macOS treats differently written forms of a letter as
   one file name;
 - `<time>-<name>.wav` for each session: the finished voice. It starts as a copy of its backup (a
-  file of its own, never read-only even when the backup is), then Clean Audio (when on), that
+  file of its own, never read-only even when the backup is) with the paused parts left out, then
+  Clean Audio (when on), that
   session's Noise Gate and Compression as they were during the recording, and Normalize Loudness
   (when on) are applied to it, in that order;
 - `<time>-multi.wav`: every voice in one file, one mono channel each (the host first, then the
@@ -1185,6 +1175,11 @@ after Stop is saved, subtitles included: with Merged Mono on, `<time>-mono.mp3` 
 person's `<time>-<name>.wav` and `.srt` are kept and only the backups and call copies are
 deleted. Nothing is deleted when a file to keep was not saved (for example, the subtitles
 failed), and the Call tab says so. Off keeps every file, as before.
+On a remote guest's computer, File Cleanup deletes the guest's two files of the take (its own
+`<time>-<name>-backup.wav` and the call as it heard it, `<time>-<name>-incoming.wav`) only
+after the host confirms the whole recording arrived and checks out, and then deletes the take's
+folder (named for the recording's date and time) when nothing else is in it. If the upload
+fails, both files stay.
 **Clean Audio** (off to start) runs each person's recording, the host's own included, through
 the Voice Isolator once every recording is in, before anything else is made from it: background
 noise, music and echo are removed and the voice is kept. It works on each `<time>-<name>.wav`, never on the backup, so the multitrack WAV, the mono mix and the subtitles are all made from clean
@@ -1262,6 +1257,11 @@ volume, on Windows the output's volume, and on Linux the PipeWire output's volum
 `wpctl`, which comes with PipeWire's WirePlumber). A device the computer cannot turn up or down,
 such as many audio interfaces and HDMI outputs, shows the slider grayed out: use the device's
 own knob.
+
+**Mic in Headphones**, under **Headphone volume** (off to start), plays your own microphone
+straight into your headphones, raw, while you host or are in a call, so you can hear how long the
+trip takes: the row shows **Delay about N ms** while it plays. It is for your own seat only, never
+the Local guest's, and has no echo handling, so use it with headphones.
 
 If the microphone or headphones in use are unplugged during a call, the call goes on with the
 system's default and the You card says so in orange; once the chosen card is plugged in again,
@@ -1399,8 +1399,9 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   out of file names. The log is in the app's data folder (on a Mac
   `~/Library/Application Support/aiVoiceTools/aivoicetools.log`, on Windows
   `%APPDATA%\aiVoiceTools\data\aivoicetools.log`, on Linux
-  `~/.local/share/aiVoiceTools/aivoicetools.log`). At 5 MB it becomes `aivoicetools.1.log`
-  and a new log starts, so the two together stay near 10 MB.
+  `~/.local/share/aiVoiceTools/aivoicetools.log`). It stays one file: lines older than 30 days
+  are let go, and once the log passes 1 MB its oldest lines go until it is under 768 KB (whole
+  lines only). The `aivoicetools.1.log` that earlier versions kept is deleted.
 - **Engine**: the engine threads, the CPU threads for the vocoder (**All**, the default, uses every performance core; or
   choose 1 to that many; choosing reloads the model). **GPU**: the models always run on the best
   GPU (a dedicated card first, then the one with the most memory). They run on the CPU only when
@@ -1449,7 +1450,8 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   take fades in and out over 10 ms, so quiet ends never stop abruptly.
 - **Compression** (in Sound, below Noise Gate, off by default): a gentle compressor on all
   speech, played and saved alike (typed text, text files, subtitles, the web page and the local
-  API, its PCM stream included).
+  API, its PCM stream included), and on calls. One switch covers both: it replaced the separate
+  Call compression switch, and a computer that had either one on starts with it on.
   - **What it does:** above -24 dBFS, every 2 dB louder comes out only 1 dB louder (2:1). Then
     3 dB of makeup gain brings the whole back up, so speech at about -18 dBFS comes out where
     it went in. A limiter keeps every sample at or below -3 dBFS. It follows the level over
@@ -1465,10 +1467,9 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
     speech inside it as it is. Compression works word by word inside every piece as well. It
     runs after the leveling, so with both on, pieces match first and the compressor then
     narrows what is left.
-- **Call compression** (in Sound, below Compression, off by default): the same compressor for
-  calls, one switch for every seat of a call this computer hosts. Each person's sound is still
-  compressed on its own track (live, and in the multitrack WAV), and the host's setting is used
-  for every guest. Generated speech follows Compression above instead.
+  - **On calls:** the same switch covers every seat of a call this computer hosts. Each
+    person's sound is still compressed on its own track (live, and in the multitrack WAV), and
+    the host's setting is used for every guest.
 - **Format** (on the Speak tab in the **Output** card, under **After making it**: **WAV**,
   **MP3** or **Both**, WAV to start; hidden while Output is **Play**; it replaces MP3 Also, and
   MP3 Also on becomes Both): speech saved from the window (Speak, subtitles) is a WAV, an MP3, or
@@ -1611,7 +1612,8 @@ Sound start open, and clicking a card's title opens or closes it. The Local API 
   traffic, and has no web page.
   **File Cleanup** (off by default): after each recording this computer hosts, keeps only its
   main files and deletes the rest of the take's files, once everything is saved (see the Host a
-  call switches above for which files).
+  call switches above for which files). As a remote guest, deletes its own recording and its
+  copy of the call, then their folder, once the host confirms it saved the recording.
 - **License**: when the model license was accepted, and a link to it.
 - **About**: version, build and commit; **Last Measured TTS Speed** (how many times faster than real time the last finished speech of 3 s or more was made, with the engine, GPU or CPU and the time; "Not measured yet" after the app starts); and **Read the full guide online**, which opens this guide in your web browser.
 
@@ -1858,7 +1860,7 @@ The JSON body:
 | `input` | The text to speak (required); voice tags work here too. |
 | `instruction` | The voice description; the app's when left out. Not used with a saved voice or a clip. |
 | `seed` | 0 to 4294967295; the app's when left out. Not used with a saved or designed voice, or a clip. |
-| `voice` | A preset or saved voice by name, or `designed:<name>` for a designed voice, from `GET /v1/voices`. A preset brings its description, a designed voice its description, seed and strictness, whatever the request sends. |
+| `voice` | A preset or saved voice by name, or `designed:<name>` for a designed voice, from `GET /v1/voices`. A preset brings its description, a designed voice its description, seed and strictness, whatever the request sends. With Supertonic 3 (CPU Only), one of its built-in voices (`Female 1`-`Female 5`, `Male 1`-`Male 5`); see [Supertonic 3](#supertonic-3-cpu-only-no-gpu-needed). |
 | `ref_audio_path` | A clip on this computer to clone (WAV, MP3, FLAC or Ogg Vorbis, any length; its dead air is removed and the first 30 s of the rest are used, ending at a pause); with `ref_text`, a clip with more than 30 s of speech (20 s with MOSS-TTS) is refused, since its words would not match the part used. |
 | `ref_text` | The exact words spoken in the part used. Leave it out, with a Transcribe model downloaded, and the app writes the words down itself and ends the clip after the last whole word within 30 s (20 s with MOSS-TTS). |
 | `max_frames` | The most frames (80 ms each) per piece, 1 to 1500; the app's Max length when left out (Auto estimates from the text). |
@@ -1923,7 +1925,7 @@ Translate translates, so a translation needs it downloaded (409 otherwise).
 | Field | Meaning |
 | --- | --- |
 | `file` | The audio (required), with its file name, whose extension says how to read it. |
-| `model` | **Recommended: `cohere-2b`** (Cohere 2B (Faster/Accurate), the default; leaving `model` out uses it too). Accepted: `CohereLabs/cohere-transcribe-2.0`, `CohereLabs/cohere-transcribe-2.0-nano` or `openai/whisper-large-v3`, or a short name: `cohere-2b`, `cohere-nano` or `large-v3`. The model must be downloaded on this computer. Anything else uses the Transcribe tab's **Speech model** (Cohere 2B unless another is chosen; Cohere Nano until 2B is downloaded): `whisper-1`, and the models no longer offered (`turbo`, `large-v3-turbo`, `openai/whisper-large-v3-turbo`, `small`, `base`), so an older program still gets its transcript. A Cohere model hands a language it does not write, and translations, to Whisper Large v3 (translations) when it is downloaded. |
+| `model` | **Recommended: `cohere-2b`** (Cohere 2B (Best English), the default; leaving `model` out uses it too). Accepted: `CohereLabs/cohere-transcribe-2.0`, `CohereLabs/cohere-transcribe-2.0-nano`, `nvidia/parakeet-tdt-0.6b-v3` or `openai/whisper-large-v3`, or a short name: `cohere-2b`, `cohere-nano`, `parakeet` or `large-v3`. The model must be downloaded on this computer. Anything else uses the Transcribe tab's **Speech model** (Cohere 2B unless another is chosen; Cohere Nano until 2B is downloaded): `whisper-1`, and the models no longer offered (`turbo`, `large-v3-turbo`, `openai/whisper-large-v3-turbo`, `small`, `base`), so an older program still gets its transcript. A Cohere model hands bg, cs, da, et, fi, hr, hu, lt, lv, mt, ro, ru, sk, sl, sv and uk to Parakeet 0.6B v3 (Fast Non-English) when it is downloaded, and other languages it does not write, and translations, to Whisper Large v3 (Translate to English) when it is downloaded. |
 | `language` | A language code such as `en`; detected when left out (the Transcribe tab's choice does not apply). Not used for a translation. |
 | `prompt` | Words likely to come up, such as names, given to the model as earlier text. |
 | `response_format` | `json` (the default): `{"text": "..."}`. `verbose_json`: the task, the language code, the length, each segment with its times and scores, and, with word timings, every word with its times under `words`. `text`: one segment per line. `srt` or `vtt`: subtitles. |
@@ -1934,10 +1936,10 @@ Translate translates, so a translation needs it downloaded (409 otherwise).
 | `normalize` | `true` or `false`; when left out, as **Normalize before transcribing** is set (off by default). Brings the audio to -16 LUFS (EBU R128) before it is written down. |
 | `cleanup` | `true` or `false`; when left out, as **Settings > General > Clean up transcripts** is set (on by default). Keeps a phrase said 3 or more times in a row once, takes out filler sounds (uh, um, hmm), keeps a doubled short word once and puts all-capital text in sentence case; word timings and subtitles follow the words left. `false` gives exactly what the model heard. |
 
-`GET /v1/stt/models` lists the models (each with its `engine`, `whisper` or `cohere`, and whether
+`GET /v1/stt/models` lists the models (each with its `engine`, `whisper`, `cohere` or `parakeet`, and whether
 it `translates`), whether each is downloaded, the recommended model (`recommended`: always Cohere 2B), the model used when nothing is chosen (`default`:
 Cohere 2B, else one already downloaded, Cohere Nano first), the model a request that names none uses now
-(`in_use`: the Transcribe tab's **Speech model**), the model loaded now, the language codes, and the codes Cohere writes (`cohere_languages`). A model must be downloaded first (on the
+(`in_use`: the Transcribe tab's **Speech model**), the model loaded now, the language codes, and the codes Cohere and Parakeet write (`cohere_languages`, `parakeet_languages`). A model must be downloaded first (on the
 Transcribe tab). Errors answer like speech: 400 for a bad form or audio that cannot be read, 409
 when the model is not downloaded or cannot translate, or when the web page's Stop ended it, 413
 when the audio is too large, 415 when the body is not a multipart form, 429 when two transcripts
@@ -2459,12 +2461,38 @@ same text and word times as Cohere's reference code.
   writes the language it hears but does not say which it is, so the transcript's language is
   left empty (Japanese, Chinese, Korean, Arabic and Greek are told from their script). Pick the language for short
   clips (under about 4 seconds).
-- **Other languages and Translate:** a Cohere model hands that transcript to Whisper Large v3 (translations)
-  when it is downloaded. Without it, it says to download it.
+- **Other languages and Translate:** a Cohere model hands bg, cs, da, et, fi, hr, hu, lt, lv,
+  mt, ro, ru, sk, sl, sv and uk to Parakeet 0.6B v3 (Fast Non-English) when it is downloaded
+  (Whisper when it is not), and every other language and translations to Whisper Large v3
+  (Translate to English) when it is downloaded. Without the model it needs, it says which to
+  download.
 - **Long audio** is cut into pieces of up to 35 seconds at the quietest tenth of a second in the
   last 5 seconds before each cut, as Cohere's own code does; audio up to 30 seconds is one piece.
 - **Word timings** come from Cohere's word-timing head, in steps of 80 ms.
 - **Memory:** loaded as 8-bit, Cohere 2B takes about 2.4 GB and Nano about 0.5 GB.
+
+### Parakeet model
+
+Parakeet TDT 0.6B v3 is a speech-to-text model by NVIDIA, released under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app downloads NVIDIA's own
+published files from Hugging Face (`nvidia/parakeet-tdt-0.6b-v3`: `model.safetensors`,
+`config.json` and `tokenizer.json`), converts them to 8-bit as they load, and reads them with our
+own engine, written for aiVoiceTools in Rust on ggml from NVIDIA's published model description.
+It is never the default and never downloads by itself: pick **Parakeet 0.6B v3 (Fast Non-English)**
+in **Speech model** and download it. Once downloaded, it also makes the transcripts a Cohere model
+cannot in the 16 languages Parakeet adds, so Cohere 2B can stay the **Speech model**.
+
+- **Languages:** bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it, lt, lv, mt, nl, pl, pt, ro,
+  ru, sk, sl, sv and uk. It finds the language by itself; the transcript's language is the one you
+  picked, or left empty with **Detect**.
+- **Other languages and Translate:** handed to Whisper Large v3 (Translate to English) when it is
+  downloaded, as with Cohere.
+- **Long audio** is cut into pieces of up to 20 seconds at the quietest tenth of a second in the
+  last 10 seconds before each cut; audio up to 10 seconds is one piece. Short pieces are more
+  accurate: on Google's FLEURS test, 20-second pieces cut Romanian errors from 28% to 15% and
+  Czech from 19% to 11% compared with 120-second pieces.
+- **Word timings** come from the frame each word piece is read at, in steps of 80 ms.
+- **Memory:** loaded as 8-bit, about 0.7 GB.
 
 ## Future features
 
@@ -2475,29 +2503,76 @@ Planned for later, not in the app yet.
   but most home routers and phone carriers block incoming IPv6 until it is allowed. IPv4 stays
   the fallback. Calls are IPv4 only for now.
 
+## Model licenses
+
+aiVoiceTools does not include any model. Each one is a separate download from its publisher, made
+only when you choose it (the voice model the app starts with only after you accept its license),
+and each comes under its own license, not the app's. Its terms are between you and the model's
+publisher; a model you never download never applies to you.
+
+| Model | Used for | License | Commercial use |
+| --- | --- | --- | --- |
+| Breeze-TTS-2 (BreezeBlue), with the HoppouAI GGUF and MLX copies | Speech | BreezeBlue Research and Non-Commercial | No, without a separate license |
+| MOSS-TTS-Local 1.5 and MOSS-Audio-Tokenizer-v2 (OpenMOSS) | Speech | Apache 2.0 | Yes |
+| Supertonic 3 (Supertone) | Speech, CPU Only | BigScience OpenRAIL-M | Yes, with use rules |
+| Whisper large-v3 (OpenAI) | Speech to text | MIT | Yes |
+| Cohere Transcribe 2.0 and Nano (Cohere) | Speech to text | Apache 2.0 | Yes |
+| Parakeet TDT 0.6B v3 (NVIDIA) | Speech to text | CC BY 4.0 | Yes, with credit |
+| SAVA (Inworld AI) | Smart ends | Apache 2.0 | Yes |
+| Voice Isolator (Inworld AI) | Clean voice | Apache 2.0 | Yes |
+
+- **Breeze-TTS-2:** licensed under the
+  [BreezeBlue Research and Non-Commercial License Agreement](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE).
+  Copyright (c) 2026 RESONIA, INC. All Rights Reserved. The weights are for research and
+  non-commercial use only; commercial use needs a separate written commercial license from
+  BreezeBlue (RESONIA, INC., doing business as BreezeBlue). The HoppouAI GGUF files and the MLX
+  copies are converted from these weights and come under the same license. The app shows the
+  license for you to accept before the first download. Its audio tokenizer is based on Qwen3-TTS
+  by the Alibaba Qwen Team (Apache License 2.0).
+- **MOSS-TTS-Local 1.5:** the weights and codec by the OpenMOSS team, under the
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Every size is made on your
+  computer from the weights OpenMOSS publishes.
+- **Supertonic 3:** Supertone's own weights, under the
+  [BigScience OpenRAIL-M license](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE),
+  which allows commercial use within its use rules. Anything you publish that was made with it
+  must clearly say it is machine generated, and you may not use it to imitate a real person
+  without their consent. The license also rules out, among others, unlawful use, harming minors,
+  harassment, harmful false information, discrimination and medical advice. If you pass the model
+  on, those rules go with it. The app never includes or downloads Supertonic 3 before you accept
+  this license, also on a computer with no GPU, where it is the starting engine: declining
+  downloads nothing, and **Use Breeze-TTS-2 instead** switches to Breeze-TTS-2 (whose own license
+  then applies).
+- **Whisper large-v3:** OpenAI's weights, under the MIT license.
+- **Cohere Transcribe 2.0 and Nano:** Cohere's weights, under the Apache License 2.0.
+- **Parakeet TDT 0.6B v3:** NVIDIA's weights, licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app converts them to 8-bit as they
+  load; that is the only change. NVIDIA does not endorse aiVoiceTools.
+- **SAVA and Voice Isolator:** Inworld AI's weights and code, under the
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ## License
 
 aiVoiceTools is licensed under MIT + Commons Clause (see `LICENSE`), with Take Two Partners, LLC
 as licensor and copyright holder. This applies from version 0.4.26; earlier releases keep the
-license they were published with. The voice model weights come under their own licenses, listed
-in Credits below.
+license they were published with. The models come under their own licenses; see
+[Model licenses](#model-licenses).
 
 ## Credits
 
-- **Voice model:** [Breeze-TTS-2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) by BreezeBlue.
-  Breeze TTS 2 is licensed under the BreezeBlue Research and Non-Commercial License Agreement.
-  Copyright (c) 2026 RESONIA, INC. All Rights Reserved. The weights are for research and
-  non-commercial use only; commercial use needs a separate written commercial license from
-  BreezeBlue (RESONIA, INC., doing business as BreezeBlue). The weights are not part of the app:
-  you download them, and the app shows the
-  [license](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE) for you to accept
-  first. Its audio tokenizer is based on Qwen3-TTS by the Alibaba Qwen Team (Apache License 2.0).
+- **Voice model:** [Breeze-TTS-2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) by BreezeBlue
+  (RESONIA, INC.), research and non-commercial license (see [Model licenses](#model-licenses)).
+  The weights are not part of the app: you download them after accepting the license. Its audio
+  tokenizer is based on Qwen3-TTS by the Alibaba Qwen Team (Apache License 2.0).
 - **Voice model:** [MOSS-TTS-Local 1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5)
   and its codec [MOSS-Audio-Tokenizer-v2](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-v2),
   by the OpenMOSS team ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)). Every
   size is made on your computer from the weights OpenMOSS publishes. The weights are not part of
   the app: you download them when you choose it. Its engine is our own, written
   for aiVoiceTools in Rust on ggml after the published design.
+- **Voice model (CPU Only):** [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by
+  Supertone, OpenRAIL-M license (see [Model licenses](#model-licenses)). The weights are not part
+  of the app: you download them after accepting the license. The engine is our own, written for
+  aiVoiceTools in Rust from the published model files, with no ONNX runtime.
 - **Inference engine:** [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) by
   HoppouAI (Apache License 2.0), included with aiVoiceTools changes (see
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)); the GGUF weights come from
@@ -2512,6 +2587,11 @@ in Credits below.
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The weights are downloaded from
   Hugging Face when you choose them. The engine is our own, written for aiVoiceTools in Rust on
   ggml from Cohere's published model description.
+- **Speech to text (Parakeet):** [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3)
+  by NVIDIA, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The weights
+  are downloaded from Hugging Face when you choose them and converted to 8-bit as they load. The
+  engine is our own, written for aiVoiceTools in Rust on ggml from NVIDIA's published model
+  description. NVIDIA does not endorse aiVoiceTools.
 - **Speech detection (Smart ends):** the [SAVA](https://github.com/inworld-ai/sava) speech and
   end-of-turn model by Inworld AI ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0),
   weights and code; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The weights are
